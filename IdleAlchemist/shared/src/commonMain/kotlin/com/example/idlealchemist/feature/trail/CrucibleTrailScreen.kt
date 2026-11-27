@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -72,6 +73,7 @@ import com.example.idlealchemist.model.AlchemistProfile
 import com.example.idlealchemist.model.LevelMap
 import com.example.idlealchemist.model.LevelProgress
 import com.example.idlealchemist.model.StageStatus
+import com.example.idlealchemist.model.earnedEssence
 import com.example.idlealchemist.model.TrailStage
 import com.example.idlealchemist.model.goalProgress
 import com.example.idlealchemist.ui.AlchemistProfileCard
@@ -380,7 +382,11 @@ fun CrucibleTrailScreen(
                                     shape = RoundedCornerShape(4.dp),
                                     border = BorderStroke(1.dp, ColorAetherCyan),
                                     shadowElevation = 6.dp,
-                                    modifier = Modifier.offset(y = (-44).dp),
+                                    // The node box is only 72dp wide; let the marker measure wider
+                                    // than its parent so the text never wraps under the node.
+                                    modifier = Modifier
+                                        .offset(y = (-44).dp)
+                                        .wrapContentSize(unbounded = true),
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -398,6 +404,8 @@ fun CrucibleTrailScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = ColorAetherCyan,
                                             letterSpacing = 0.5.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
                                         )
                                     }
                                 }
@@ -518,7 +526,8 @@ fun CrucibleTrailScreen(
         // Layer 4: Fixed Top HUD Header
         TopFixedHUDHeader(
             worldName = levelMap.worldName,
-            essenceCount = levels.values.sumOf { it.game.points.toLong() },
+            // Essence comes from completed stages' rewards; Sparks stay inside each stage.
+            essenceCount = earnedEssence(stages, levels),
             isListView = isListView,
             availableMaps = availableMaps,
             currentMapId = levelMap.id,
@@ -1059,8 +1068,8 @@ private fun TomeLevelDetailsModal(
                                 "Locked. Complete Trial ${previousStage.roman}: ${previousStage.title} to unlock."
                             started ->
                                 goalProgressLabel(stage.goal, progress.goalProgress(stage.goal)) +
-                                        " · ${progress.game.points} essence saved"
-                            else -> "Not started. Essence begins at 0 in this trial."
+                                        " · ${progress.game.points} sparks saved"
+                            else -> "Not started. Sparks begin at 0 in this trial."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (status == StageStatus.LOCKED) ColorDragonEmber else ColorAetherCyan,

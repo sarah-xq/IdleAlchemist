@@ -46,7 +46,7 @@ fun LevelProgress.goalProgress(goal: StageGoal): Int {
 }
 
 /**
- * Applies one tap at [nowMillis]: the stage's clicker gains essence, the combo
+ * Applies one tap at [nowMillis]: the stage's clicker gains sparks, the combo
  * window moves forward, and the stage completes once its goal is reached.
  *
  * @param goal Requirement of the stage being played.
@@ -89,3 +89,20 @@ fun stageStatuses(
         else -> StageStatus.LOCKED
     }
 }
+
+/**
+ * Essence the player has earned on a level map: the reward of every completed stage.
+ *
+ * Essence is the map-wide currency. It is separate from Sparks, which each stage's own
+ * clicker game produces and which start again at 0 in every stage.
+ *
+ * @param stages Stages of the level map.
+ * @param levels Saved progress keyed by stage number.
+ * @return Sum of [TrailStage.rewardEssence] for the completed stages.
+ */
+fun earnedEssence(
+    stages: List<TrailStage>,
+    levels: Map<Int, LevelProgress>,
+): Long = stages
+    .filter { stage -> levels[stage.number]?.completed == true }
+    .sumOf { stage -> stage.rewardEssence.toLong() }

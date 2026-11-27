@@ -18,7 +18,7 @@ val PinewoodsLevelMap: LevelMap = LevelMap(
             number = 1,
             title = "Whispering Pines",
             element = "Fire",
-            objective = "Tap the crucible 10 times to kindle your first essence.",
+            objective = "Tap the crucible 10 times to kindle your first sparks.",
             reward = "Dewdrop Tonic recipe",
             goal = StageGoal.Taps(target = 10),
             roman = "I",

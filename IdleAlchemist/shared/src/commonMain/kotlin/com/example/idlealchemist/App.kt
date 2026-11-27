@@ -98,9 +98,18 @@ private fun GameContent(
     val repository = LocalProfileRepository.current
     val profiles by repository.profiles.collectAsState()
 
+    // A returning player who already has alchemists opens on the trail of their most recent
+    // one. Onboarding stays underneath, as after creating an alchemist, so Back and profile
+    // removal behave the same. Read once: the saved back stack takes over after rotation.
+    val startRoutes = remember {
+        listOfNotNull(
+            AppRoute.Onboarding(),
+            profiles.lastOrNull()?.let { profile -> AppRoute.CrucibleTrail(profile) },
+        )
+    }
     val backStack = rememberNavBackStack(
         AppBackStackConfiguration,
-        AppRoute.Onboarding(),
+        *startRoutes.toTypedArray(),
     )
     val deepLinkResolver = remember { RouterDeepLinkResolver() }
 
