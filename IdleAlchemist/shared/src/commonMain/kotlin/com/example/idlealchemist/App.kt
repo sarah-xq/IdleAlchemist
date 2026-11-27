@@ -65,11 +65,8 @@ fun App() {
             val backStack = rememberNavBackStack(
                 AppBackStackConfiguration,
                 AppRoute.Onboarding(),
-                AppRoute.Onboarding()
             )
             val deepLinkResolver = remember { RouterDeepLinkResolver() }
-
-            val trailProgress = viewModel { TrailProgressViewModel() }
 
             val trailProgress = viewModel { TrailProgressViewModel() }
 

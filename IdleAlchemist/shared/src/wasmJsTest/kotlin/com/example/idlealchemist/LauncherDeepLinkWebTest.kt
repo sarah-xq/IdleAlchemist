@@ -37,32 +37,41 @@ class LauncherDeepLinkWebTest {
     // ---------- RouterDeepLinkResolver: the links the launcher's buttons open ----------
 
     @Test
-    fun startLinkOpensOnboarding() {
+    fun onboardingLinkOpensOnboarding() {
         assertEquals(
-            listOf(AppRoute.Onboarding),
-            resolver.resolve("example://compose.deeplink/start"),
+            listOf(AppRoute.Onboarding()),
+            resolver.resolve("idlealchemist://compose.deeplink/onboarding"),
+        )
+    }
+
+    @Test
+    fun onboardingLinkCanAskForAResult() {
+        // The launcher adds ?sendResult=true when it wants a value sent back.
+        assertEquals(
+            listOf(AppRoute.Onboarding(sendResult = true)),
+            resolver.resolve("idlealchemist://compose.deeplink/onboarding?sendResult=true"),
         )
     }
 
     @Test
     fun aboutLinkOpensAcademyCodex() {
-        val stack = resolver.resolve("example://compose.deeplink/about")
+        val stack = resolver.resolve("idlealchemist://compose.deeplink/about/")
 
         assertEquals(AppRoute.AcademyCodex, stack?.last())
     }
 
     @Test
     fun backFromAboutGoesToOnboarding() {
-        // Fails until RouterDeepLinkResolver line 34 builds listOf(AppRoute.Onboarding, targetKey).
+        // Back from the Codex should land on the start screen.
         assertEquals(
-            listOf(AppRoute.Onboarding, AppRoute.AcademyCodex),
-            resolver.resolve("example://compose.deeplink/about"),
+            listOf(AppRoute.Onboarding(), AppRoute.AcademyCodex),
+            resolver.resolve("idlealchemist://compose.deeplink/about/"),
         )
     }
 
     @Test
     fun unknownLinkIsIgnored() {
-        assertNull(resolver.resolve("example://compose.deeplink/not-a-screen"))
+        assertNull(resolver.resolve("idlealchemist://compose.deeplink/not-a-screen"))
     }
 
     @Test
@@ -76,29 +85,29 @@ class LauncherDeepLinkWebTest {
     fun linkIsDeliveredToListenerImmediately() {
         ExternalUriHandler.listener = { received += it }
 
-        ExternalUriHandler.onNewUri("example://compose.deeplink/about")
+        ExternalUriHandler.onNewUri("idlealchemist://compose.deeplink/about/")
 
-        assertEquals(listOf("example://compose.deeplink/about"), received)
+        assertEquals(listOf("idlealchemist://compose.deeplink/about/"), received)
     }
 
     @Test
     fun linkArrivingOnPageLoadIsDeliveredOnceAppIsReady() {
         // On web, main.kt passes window.location.href before App() has attached its listener.
-        ExternalUriHandler.onNewUri("example://compose.deeplink/start")
+        ExternalUriHandler.onNewUri("idlealchemist://compose.deeplink/onboarding")
 
         ExternalUriHandler.listener = { received += it }
 
-        assertEquals(listOf("example://compose.deeplink/start"), received)
+        assertEquals(listOf("idlealchemist://compose.deeplink/onboarding"), received)
     }
 
     @Test
     fun cachedLinkIsDeliveredOnlyOnce() {
-        ExternalUriHandler.onNewUri("example://compose.deeplink/start")
+        ExternalUriHandler.onNewUri("idlealchemist://compose.deeplink/onboarding")
         ExternalUriHandler.listener = { received += it }
 
         ExternalUriHandler.listener = { received += "again:$it" }
 
-        assertEquals(listOf("example://compose.deeplink/start"), received)
+        assertEquals(listOf("idlealchemist://compose.deeplink/onboarding"), received)
     }
 
     @Test
@@ -106,8 +115,8 @@ class LauncherDeepLinkWebTest {
         var stack: List<Any>? = null
         ExternalUriHandler.listener = { uri -> stack = resolver.resolve(uri) }
 
-        ExternalUriHandler.onNewUri("example://compose.deeplink/start")
+        ExternalUriHandler.onNewUri("idlealchemist://compose.deeplink/onboarding")
 
-        assertTrue(stack == listOf(AppRoute.Onboarding))
+        assertTrue(stack == listOf(AppRoute.Onboarding()))
     }
 }
