@@ -1,9 +1,13 @@
 package com.example.idlealchemist.model
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
 /**
  * Lifetime counters. They only ever go up, which is what lets an achievement be deleted and earned
  * again: deleting remembers the counter's value, and progress is counted from that point.
  */
+@Serializable
 data class GameStats(
     val manualClicks: Int = 0,
     val brewed: Int = 0,
@@ -13,9 +17,11 @@ data class GameStats(
 )
 
 /** Short "achievement unlocked" message shown on the clicker page. */
+@Serializable
 data class UnlockNotice(val title: String, val secondsLeft: Int)
 
 /** Everything about the current game. Immutable; the repository replaces it on every change. */
+@Serializable
 data class GameState(
     val points: Int = 0,
     val clickPower: Int = 1,
@@ -27,7 +33,7 @@ data class GameState(
     val ownedAchievements: Set<String> = emptySet(),
     /** Counter value at the moment an achievement was deleted (absent = never deleted). */
     val baselines: Map<String, Int> = emptyMap(),
-    val unlockNotice: UnlockNotice? = null,
+    @Transient val unlockNotice: UnlockNotice? = null,
     val extraHandCount: Int = 1,
     val extraHandCost: Int = 50
 ) {

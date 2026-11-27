@@ -1,5 +1,8 @@
 package com.example.idlealchemist.model
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
 /**
  * Everything saved for one alchemist on the trail.
  *
@@ -8,6 +11,7 @@ package com.example.idlealchemist.model
  * @property lastStage Stage most recently played, which shop potions boost.
  * Null until the first stage is played.
  */
+@Serializable
 data class ProfileProgress(
     val levels: Map<Int, LevelProgress> = emptyMap(),
     val achievements: ProfileAchievements = ProfileAchievements(),
@@ -23,10 +27,11 @@ data class ProfileProgress(
  * @property baselines Counter value at the moment an achievement was deleted.
  * @property notice "Achievement unlocked" message still being shown.
  */
+@Serializable
 data class ProfileAchievements(
     val owned: Set<String> = emptySet(),
     val baselines: Map<String, Int> = emptyMap(),
-    val notice: UnlockNotice? = null,
+    @Transient val notice: UnlockNotice? = null,
 )
 
 /** Every stage's counters added together. */

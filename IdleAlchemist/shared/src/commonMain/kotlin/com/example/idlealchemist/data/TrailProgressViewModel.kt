@@ -40,6 +40,11 @@ class TrailProgressViewModel : ViewModel() {
     fun shopStage(profileId: String): Int = repository.shopStage(profileId)
     fun removeProfile(profileId: String) = repository.removeProfile(profileId)
 
+    /** Account whose cloud save is loaded into this view model, so rotation doesn't reload it. */
+    var loadedAccountId: String? = null
+
+    fun restoreProgress(progress: Map<String, ProfileProgress>) = repository.restoreProgress(progress)
+
     private val _messages = MutableStateFlow<List<ContactMessage>>(emptyList())
     /** Every message sent from the Contact form, oldest first. */
     val messages: StateFlow<List<ContactMessage>> = _messages

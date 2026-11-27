@@ -1,5 +1,7 @@
 package com.example.idlealchemist.model
 
+import kotlinx.serialization.Serializable
+
 /** What a potion does while it is active. */
 sealed interface PotionEffect {
     /** Multiplies the points earned per tap. */
@@ -20,6 +22,7 @@ data class Potion(
 )
 
 /** A potion the player has drunk, with its remaining time. */
+@Serializable
 data class ActivePotion(val potionId: String, val secondsLeft: Int)
 
 /** Everything sold in the shop. */

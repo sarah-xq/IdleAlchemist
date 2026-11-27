@@ -164,6 +164,15 @@ class TrailProgressRepository(
     fun removeProfile(profileId: String) =
         mutableProgress.update { all -> all - profileId }
 
+    /**
+     * Replaces every alchemist's progress, e.g. with an account's cloud save after signing in.
+     *
+     * @param progress Saved progress keyed by alchemist ID.
+     */
+    fun restoreProgress(progress: Map<String, ProfileProgress>) {
+        mutableProgress.value = progress
+    }
+
     private fun updateLevel(
         profileId: String,
         stageNumber: Int,

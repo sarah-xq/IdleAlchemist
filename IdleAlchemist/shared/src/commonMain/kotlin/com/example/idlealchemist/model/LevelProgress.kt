@@ -1,5 +1,8 @@
 package com.example.idlealchemist.model
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
 /**
  * Everything saved for one stage of one alchemist.
  *
@@ -14,9 +17,10 @@ package com.example.idlealchemist.model
  * @property completed Whether the goal has been reached. Stays true after
  * replays, so the next stage never locks again.
  */
+@Serializable
 data class LevelProgress(
     val game: GameState = GameState(),
-    val recentTapTimes: List<Long> = emptyList(),
+    @Transient val recentTapTimes: List<Long> = emptyList(),
     val bestCombo: Int = 0,
     val completed: Boolean = false,
 )
