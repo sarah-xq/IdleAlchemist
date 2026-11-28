@@ -1067,9 +1067,10 @@ private fun TomeLevelDetailsModal(
                             status == StageStatus.LOCKED && previousStage != null ->
                                 "Locked. Complete Trial ${previousStage.roman}: ${previousStage.title} to unlock."
                             started ->
-                                goalProgressLabel(stage.goal, progress.goalProgress(stage.goal)) +
-                                        " · ${progress.game.points} sparks saved"
-                            else -> "Not started. Sparks begin at 0 in this trial."
+                                stage.goals.joinToString(" · ") { goal ->
+                                    goalProgressLabel(goal, progress.goalProgress(goal))
+                                } + " · ${progress.game.points} sparks saved"
+                            else -> "Not started. Sparks start fresh in this trial."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (status == StageStatus.LOCKED) ColorDragonEmber else ColorAetherCyan,

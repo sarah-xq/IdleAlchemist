@@ -27,17 +27,19 @@ fun GameState.afterTap(): GameState {
     )
 }
 
+// Purchases charge the discounted price (Essence "Cheaper Upgrades"); the base cost still grows
+// by the original formulas.
 fun GameState.afterBuyExtraClick(): GameState =
-    if (points < extraClickCost) this else copy(
-        points = points - extraClickCost,
+    if (points < stirPrice) this else copy(
+        points = points - stirPrice,
         extraClickCost = extraClickCost + (extraClickCost * GrowthFactorExtra).roundToInt(),
         clickPower = clickPower + 1,
         stats = stats.copy(extraClicksBought = stats.extraClicksBought + 1)
     )
 
 fun GameState.afterBuyApprentice(): GameState =
-    if (points < autoCost) this else copy(
-        points = points - autoCost,
+    if (points < apprenticePrice) this else copy(
+        points = points - apprenticePrice,
         autoCost = autoCost + (autoCost * GrowthFactorAuto).roundToInt(),
         apprenticeCount = apprenticeCount + 1,
         stats = stats.copy(apprenticesHired = stats.apprenticesHired + 1)
@@ -82,8 +84,8 @@ fun GameState.afterDeleteAchievement(id: String): GameState {
 }
 
 fun GameState.afterBuyExtraHand(): GameState =
-    if (points < extraClickCost) this else copy(
-        points = points - extraHandCost,
+    if (points < extraHandPrice) this else copy(
+        points = points - extraHandPrice,
         extraHandCost = extraHandCost + (extraHandCost * GrowthFactorExtraHand).roundToInt(),
         extraHandCount = extraHandCount + 1
     )

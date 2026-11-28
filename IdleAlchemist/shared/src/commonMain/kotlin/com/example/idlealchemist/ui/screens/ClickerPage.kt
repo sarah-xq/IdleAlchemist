@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,9 +54,9 @@ fun upgrade(
        id = 0,
         icon = Res.drawable.icon_stir,
         name = "Stronger Grip",
-        description = "+ ${state.clickPower} per tap",
+        description = stirDescription(state),
         level = state.clickPower - 1,
-        cost = state.extraClickCost,
+        cost = state.stirPrice,
         actionLevel = "Tap",
         onClick = onBuyExtraClick
     ),
@@ -65,9 +64,9 @@ fun upgrade(
         id = 1,
         icon = Res.drawable.icon_apprentice,
         name = "Apprentice",
-        description = "+ ${state.apprenticeCount} per second",
+        description = apprenticeDescription(state),
         level = state.apprenticeCount,
-        cost = state.autoCost,
+        cost = state.apprenticePrice,
         actionLevel = "Recruit",
         onClick = onBuyApprentice
     ),
@@ -77,11 +76,19 @@ fun upgrade(
         name = "Extra Hand",
         description = "x${state.extraHandCount} per tap",
         level = state.extraHandCount - 1,
-        cost = state.extraHandCost,
+        cost = state.extraHandPrice,
         actionLevel = "Hire",
         onClick = onBuyExtraHand
     )
 )
+
+/** Sparks per tap from Stronger Grip, including the Stronger Hands Essence bonus. */
+private fun stirDescription(state: GameState): String =
+    "+ ${state.clickPower + state.bonusClickPower} per tap"
+
+/** Sparks per second from apprentices, including the Swift Apprentices Essence bonus. */
+private fun apprenticeDescription(state: GameState): String =
+    "+ ${state.apprenticeCount * (1 + state.bonusApprenticePower)} per second"
 
 /**
  * Main page for the Clicker Game. Stateless: the game lives in GameRepository, this page only
@@ -97,10 +104,15 @@ fun ClickerPage(
     onBuyExtraClick: () -> Unit,
     onBuyApprentice: () -> Unit,
     onBuyExtraHand: () -> Unit,
+    apprenticesAllowed: Boolean = true,
+    /** False when the caller shows achievement notices somewhere else (e.g. a stage's objective card). */
+    showUnlockBanner: Boolean = true,
     modifier: Modifier = Modifier
 ) {
 
+    // Stages with the "no apprentices" restriction hide the Apprentice upgrade (id 1).
     val upgrades = upgrade(state, onBuyExtraClick, onBuyApprentice, onBuyExtraHand)
+        .filter { apprenticesAllowed || it.id != 1 }
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -111,10 +123,17 @@ fun ClickerPage(
         ) {
             DisplayCurrentPoints(state.points, state.autoGain)
 
-            state.unlockNotice?.let { UnlockBanner(it, Modifier.padding(top = 6.dp)) }
-            if (state.activePotions.isNotEmpty()) ActivePotionsRow(state.activePotions)
-
-            ClickArea(clickPower = state.clickGain, onClick = onTap)
+            // The cauldron area has a fixed height; unlock banners and active potions float over
+            // its top edge instead of taking space from it, so the cauldron never changes size.
+            Box(Modifier.fillMaxWidth()) {
+                ClickArea(clickPower = state.clickGain, onClick = onTap)
+                Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                    state.unlockNotice?.takeIf { showUnlockBanner }?.let {
+                        UnlockBanner(it, Modifier.padding(top = 6.dp))
+                    }
+                    if (state.activePotions.isNotEmpty()) ActivePotionsRow(state.activePotions)
+                }
+            }
 
             Text(
                 text = "UPGRADES",
@@ -122,10 +141,7 @@ fun ClickerPage(
                 color = ClickerTheme.colors.vellum,
                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
             )
-            LazyColumn(
-                modifier = Modifier
-                    .heightIn(max = 200.dp)
-            ) {
+            LazyColumn(modifier = Modifier.weight(1f)) {
                 items(upgrades, key = { it.id }) { upgrade ->
                     UpgradeCard(
                         icon = painterResource(upgrade.icon),

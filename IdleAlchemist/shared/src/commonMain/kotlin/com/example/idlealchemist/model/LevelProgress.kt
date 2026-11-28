@@ -14,8 +14,11 @@ import kotlinx.serialization.Transient
  * @property recentTapTimes Times of taps still inside the combo window,
  * in milliseconds. Only used by [StageGoal.Combo] stages.
  * @property bestCombo Most taps landed inside one combo window so far.
- * @property completed Whether the goal has been reached. Stays true after
+ * @property completed Whether every goal has been reached. Stays true after
  * replays, so the next stage never locks again.
+ * @property elapsedSeconds Seconds played in this attempt, for [StageRestriction.TimeLimit].
+ * @property failed Whether this attempt ran out of taps or time first. A failed attempt
+ * accepts no more input until the player retries.
  */
 @Serializable
 data class LevelProgress(
@@ -23,6 +26,8 @@ data class LevelProgress(
     @Transient val recentTapTimes: List<Long> = emptyList(),
     val bestCombo: Int = 0,
     val completed: Boolean = false,
+    val elapsedSeconds: Int = 0,
+    val failed: Boolean = false,
 )
 
 /** Where a stage stands for the player. */
@@ -33,39 +38,66 @@ enum class StageStatus {
 }
 
 /**
- * How far the stage's goal has progressed, capped at the goal's target.
+ * How far one goal has progressed, capped at the goal's target.
  *
- * @param goal Requirement of the stage this progress belongs to.
+ * @param goal One requirement of the stage this progress belongs to.
  */
 fun LevelProgress.goalProgress(goal: StageGoal): Int {
     val reached = when (goal) {
         is StageGoal.Taps -> game.stats.manualClicks
         is StageGoal.Combo -> bestCombo
+        is StageGoal.HoldSparks -> game.points
+        is StageGoal.BrewSparks -> game.stats.brewed
+        is StageGoal.BuyUpgrades ->
+            minOf(game.stats.extraClicksBought, goal.strongerStir) +
+                minOf(game.stats.apprenticesHired, goal.apprentices)
     }
     return reached.coerceAtMost(goal.target)
 }
 
+/** Whether every goal of [stage] is met right now. */
+fun LevelProgress.allGoalsMet(stage: TrailStage): Boolean =
+    stage.goals.all { goal -> goalProgress(goal) >= goal.target }
+
+/** Taps still allowed in this attempt, or null when [stage] has no tap limit. */
+fun LevelProgress.tapsLeft(stage: TrailStage): Int? =
+    stage.tapLimit?.let { limit -> (limit - game.stats.manualClicks).coerceAtLeast(0) }
+
+/** Seconds still allowed in this attempt, or null when [stage] has no time limit. */
+fun LevelProgress.secondsLeft(stage: TrailStage): Int? =
+    stage.timeLimitSeconds?.let { limit -> (limit - elapsedSeconds).coerceAtLeast(0) }
+
 /**
- * Applies one tap at [nowMillis]: the stage's clicker gains sparks, the combo
- * window moves forward, and the stage completes once its goal is reached.
+ * Marks the stage complete once every goal is met, or failed once a limit runs out first.
  *
- * @param goal Requirement of the stage being played.
+ * Called after every change (tap, purchase, tick). Completion wins over failure, so meeting
+ * the goals with the very last tap still counts.
+ *
+ * @param stage Stage this progress belongs to.
+ */
+fun LevelProgress.evaluated(stage: TrailStage): LevelProgress = when {
+    completed -> this
+    allGoalsMet(stage) -> copy(completed = true, failed = false)
+    tapsLeft(stage) == 0 || secondsLeft(stage) == 0 -> copy(failed = true)
+    else -> this
+}
+
+/**
+ * Applies one tap at [nowMillis]: the stage's clicker gains sparks and, in stages with a
+ * combo goal, the combo window moves forward. Completion is checked by [evaluated].
+ *
+ * @param stage Stage being played.
  * @param nowMillis Current time in milliseconds from any fixed starting point.
  */
-fun LevelProgress.afterTap(goal: StageGoal, nowMillis: Long): LevelProgress {
-    val tapped = when (goal) {
-        is StageGoal.Taps -> copy(game = game.afterTap())
-        is StageGoal.Combo -> {
-            val windowStart = nowMillis - goal.windowSeconds * 1000L
-            val inWindow = recentTapTimes.filter { time -> time > windowStart } + nowMillis
-            copy(
-                game = game.afterTap(),
-                recentTapTimes = inWindow,
-                bestCombo = maxOf(bestCombo, inWindow.size),
-            )
-        }
-    }
-    return tapped.copy(completed = completed || tapped.goalProgress(goal) >= goal.target)
+fun LevelProgress.afterTap(stage: TrailStage, nowMillis: Long): LevelProgress {
+    val tapped = copy(game = game.afterTap())
+    val combo = stage.goals.filterIsInstance<StageGoal.Combo>().firstOrNull() ?: return tapped
+    val windowStart = nowMillis - combo.windowSeconds * 1000L
+    val inWindow = recentTapTimes.filter { time -> time > windowStart } + nowMillis
+    return tapped.copy(
+        recentTapTimes = inWindow,
+        bestCombo = maxOf(bestCombo, inWindow.size),
+    )
 }
 
 /**

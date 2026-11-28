@@ -3,6 +3,13 @@ package com.example.idlealchemist.data
 import com.example.idlealchemist.feature.trail.AvailableLevelMaps
 import com.example.idlealchemist.feature.trail.CrucibleTrailStages
 import com.example.idlealchemist.model.LevelMap
+import com.example.idlealchemist.model.withPerks
+import com.example.idlealchemist.model.levelOf
+import com.example.idlealchemist.model.headStartSparks
+import com.example.idlealchemist.model.evaluated
+import com.example.idlealchemist.model.availableEssence
+import com.example.idlealchemist.model.GameState
+import com.example.idlealchemist.model.EssencePerks
 import com.example.idlealchemist.model.LevelProgress
 import com.example.idlealchemist.model.ProfileProgress
 import com.example.idlealchemist.model.StageStatus
@@ -86,7 +93,7 @@ class TrailProgressRepository(
     fun tap(profileId: String, stageNumber: Int) {
         val stage = stages.firstOrNull { it.number == stageNumber } ?: return
         val now = nowMillis()
-        updateLevel(profileId, stageNumber) { level -> level.afterTap(stage.goal, now) }
+        updateLevel(profileId, stageNumber) { level -> level.afterTap(stage, now) }
     }
 
     /** Buys an extra click inside one stage's game. */
@@ -95,11 +102,14 @@ class TrailProgressRepository(
             level.copy(game = level.game.afterBuyExtraClick())
         }
 
-    /** Hires an apprentice inside one stage's game. */
-    fun buyApprentice(profileId: String, stageNumber: Int) =
+    /** Hires an apprentice inside one stage's game, unless the stage forbids apprentices. */
+    fun buyApprentice(profileId: String, stageNumber: Int) {
+        val stage = stages.firstOrNull { it.number == stageNumber } ?: return
+        if (!stage.allowsApprentices) return
         updateLevel(profileId, stageNumber) { level ->
             level.copy(game = level.game.afterBuyApprentice())
         }
+    }
 
     fun buyExtraHand(profileId: String, stageNumber: Int) =
         updateLevel(profileId, stageNumber) { level ->
@@ -113,18 +123,27 @@ class TrailProgressRepository(
      * @param profileId Alchemist who bought the potion.
      * @param potionId Potion handed out after the mock payment.
      */
-    fun buyPotion(profileId: String, potionId: String) =
-        updateLevel(profileId, shopStage(profileId)) { level ->
+    fun buyPotion(profileId: String, potionId: String) {
+        val stageNumber = shopStage(profileId)
+        // Stages with the "no potions" restriction can't be sold one.
+        if (stages.firstOrNull { it.number == stageNumber }?.allowsPotions == false) return
+        // Already paid for, so it's applied even if that stage's attempt has failed.
+        updateLevel(profileId, stageNumber, allowWhenFailed = true) { level ->
             level.copy(game = level.game.afterBuyPotion(potionId))
         }
+    }
 
     /**
      * Advances one second inside the stage currently being played; the
-     * achievement message counts down at the same time.
+     * achievement message counts down at the same time. Play time only counts
+     * toward a time limit until the stage is complete.
      */
     fun tick(profileId: String, stageNumber: Int) {
         updateLevel(profileId, stageNumber) { level ->
-            level.copy(game = level.game.afterTick())
+            level.copy(
+                game = level.game.afterTick(),
+                elapsedSeconds = if (level.completed) level.elapsedSeconds else level.elapsedSeconds + 1,
+            )
         }
         updateProfile(profileId) { profile ->
             val notice = profile.achievements.notice
@@ -173,22 +192,83 @@ class TrailProgressRepository(
         mutableProgress.value = progress
     }
 
+    /**
+     * Starts a stage again from scratch after running out of taps or time.
+     *
+     * A stage completed earlier stays completed, so the next stage never locks again.
+     *
+     * @param profileId Alchemist playing the stage.
+     * @param stageNumber Stage to restart.
+     */
+    fun retryStage(profileId: String, stageNumber: Int) {
+        val stage = stages.firstOrNull { it.number == stageNumber } ?: return
+        updateProfile(profileId) { profile ->
+            val wasCompleted = profile.levels[stageNumber]?.completed == true
+            profile.copy(
+                levels = profile.levels +
+                    (stageNumber to newLevel(profile, stage).copy(completed = wasCompleted)),
+            )
+        }
+    }
+
+    /**
+     * Buys the next level of an Essence upgrade, if the alchemist has enough Essence.
+     *
+     * Essence comes from completed stages' rewards on the current level map.
+     *
+     * @param profileId Alchemist buying the upgrade.
+     * @param perkId Upgrade to buy (see [EssencePerks]).
+     * @return Whether the purchase went through.
+     */
+    fun buyPerk(profileId: String, perkId: String): Boolean {
+        val perk = EssencePerks.byId(perkId) ?: return false
+        var bought = false
+        updateProfile(profileId) { profile ->
+            val cost = perk.costOf(profile.perks.levelOf(perk))
+            if (cost == null || profile.availableEssence(stages) < cost) {
+                profile
+            } else {
+                bought = true
+                profile.copy(
+                    perks = profile.perks + (perk.id to profile.perks.levelOf(perk) + 1),
+                    essenceSpent = profile.essenceSpent + cost,
+                )
+            }
+        }
+        return bought
+    }
+
+    /** A fresh attempt at [stage]: Head Start sparks and the alchemist's upgrades applied. */
+    private fun newLevel(profile: ProfileProgress, stage: TrailStage): LevelProgress =
+        LevelProgress(
+            game = GameState(points = headStartSparks(profile.perks)).withPerks(profile.perks, stage),
+        )
+
     private fun updateLevel(
         profileId: String,
         stageNumber: Int,
+        allowWhenFailed: Boolean = false,
         change: (LevelProgress) -> LevelProgress,
     ) = updateProfile(profileId) { profile ->
         val status = stageStatuses(stages, profile.levels)[stageNumber]
+        val stage = stages.firstOrNull { it.number == stageNumber }
 
-        if (status == null || status == StageStatus.LOCKED) {
+        if (status == null || status == StageStatus.LOCKED || stage == null) {
             profile
         } else {
-            val level = profile.levels[stageNumber] ?: LevelProgress()
-            val changed = profile.copy(
-                levels = profile.levels + (stageNumber to change(level)),
-                lastStage = stageNumber,
-            )
-            changed.withAchievements(changed.achievementsGame().withUnlocks())
+            val saved = profile.levels[stageNumber] ?: newLevel(profile, stage)
+            if (saved.failed && !allowWhenFailed) {
+                // Out of taps or time: nothing happens until the player retries.
+                profile
+            } else {
+                // Apply current Essence upgrades first, so newly bought perks work straight away.
+                val level = saved.copy(game = saved.game.withPerks(profile.perks, stage))
+                val changed = profile.copy(
+                    levels = profile.levels + (stageNumber to change(level).evaluated(stage)),
+                    lastStage = stageNumber,
+                )
+                changed.withAchievements(changed.achievementsGame().withUnlocks())
+            }
         }
     }
 

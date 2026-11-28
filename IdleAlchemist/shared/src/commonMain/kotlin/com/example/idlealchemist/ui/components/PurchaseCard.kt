@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
@@ -38,7 +39,9 @@ fun PurchaseCard(
     actionLabel: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    statusText: String? = null
+    statusText: String? = null,
+    /** False when it can't be bought yet (e.g. not enough Essence): the price button fades. */
+    enabled: Boolean = true,
 ) {
     val c = ClickerTheme.colors
     val colors = MaterialTheme.colorScheme
@@ -82,7 +85,8 @@ fun PurchaseCard(
                 .padding(bottom = 4.dp)
                 .widthIn(min = 76.dp)
                 .chunky(c.panelEdge, c.gold, radius = 4.dp)
-                .clickable { onClick() }
+                .alpha(if (enabled) 1f else 0.4f)
+                .clickable(enabled = enabled) { onClick() }
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

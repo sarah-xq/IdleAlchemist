@@ -43,6 +43,7 @@ import com.example.idlealchemist.feature.onboarding.OnboardingRoute
 import com.example.idlealchemist.feature.trail.CrucibleTrailStages
 import com.example.idlealchemist.model.GameState
 import com.example.idlealchemist.model.ProfileProgress
+import com.example.idlealchemist.model.availableEssence
 import com.example.idlealchemist.model.achievementsGame
 import com.example.idlealchemist.ui.screens.AchievementsScreen
 import com.example.idlealchemist.ui.screens.ContactScreen
@@ -342,20 +343,29 @@ private fun GameContent(
 
                 entry<AppRoute.Shop> { route ->
                     val stageNumber = trailProgress.shopStage(route.profile.id)
-                    val stage = CrucibleTrailStages.first { stage ->
+                    val mapStages = trailProgress.currentLevelMap.levels
+                    val stage = mapStages.firstOrNull { stage ->
                         stage.number == stageNumber
-                    }
-                    val stageGame = allProgress[route.profile.id]
-                        ?.levels
-                        ?.get(stageNumber)
-                        ?.game
-                        ?: GameState()
+                    } ?: mapStages.first()
+                    val profileProgress = allProgress[route.profile.id] ?: ProfileProgress()
+                    val stageGame = profileProgress.levels[stageNumber]?.game ?: GameState()
 
                     ShopScreen(
                         state = stageGame,
-                        subtitle = "Boosts stage ${stage.number}: ${stage.title}",
+                        subtitle = if (stage.allowsPotions) {
+                            "Potions boost stage ${stage.number}: ${stage.title}"
+                        } else {
+                            "Stage ${stage.number} forbids potions"
+                        },
+                        potionsAllowed = stage.allowsPotions,
                         onBuy = { potionId ->
                             trailProgress.buyPotion(route.profile.id, potionId)
+                        },
+                        // Essence section: permanent upgrades paid with stage rewards.
+                        essenceAvailable = profileProgress.availableEssence(mapStages),
+                        perks = profileProgress.perks,
+                        onBuyPerk = { perkId ->
+                            trailProgress.buyPerk(route.profile.id, perkId)
                         },
                     )
                 }

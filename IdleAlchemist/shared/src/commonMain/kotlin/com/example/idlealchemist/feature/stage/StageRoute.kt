@@ -80,6 +80,7 @@ fun StageRoute(
         onBuyExtraHand = { trailProgress.buyExtraHand(profile.id, stageNumber) },
         onOpenNextStage = { nextStage?.let { onOpenStage(it.number) } },
         onBackToTrail = onBackToTrail,
+        onRetry = { trailProgress.retryStage(profile.id, stageNumber) },
         modifier = modifier,
     )
 }

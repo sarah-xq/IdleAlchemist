@@ -62,4 +62,10 @@ class TrailProgressViewModel : ViewModel() {
     fun removeMessage(id: Int) = _messages.update { list -> list.filterNot { it.id == id } }
 
     fun buyExtraHand(profileId: String, stageNumber: Int) = repository.buyExtraHand(profileId, stageNumber)
+
+    /** Restarts a stage after running out of taps or time. */
+    fun retryStage(profileId: String, stageNumber: Int) = repository.retryStage(profileId, stageNumber)
+
+    /** Buys the next level of an Essence upgrade; false when the alchemist can't afford it. */
+    fun buyPerk(profileId: String, perkId: String): Boolean = repository.buyPerk(profileId, perkId)
 }

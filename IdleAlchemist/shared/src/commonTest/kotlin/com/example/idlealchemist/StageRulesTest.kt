@@ -1,0 +1,240 @@
+package com.example.idlealchemist
+
+import com.example.idlealchemist.data.TrailProgressRepository
+import com.example.idlealchemist.model.ActivePotion
+import com.example.idlealchemist.model.EssencePerks
+import com.example.idlealchemist.model.GameState
+import com.example.idlealchemist.model.LevelProgress
+import com.example.idlealchemist.model.StageGoal
+import com.example.idlealchemist.model.StageRestriction
+import com.example.idlealchemist.model.TrailStage
+import com.example.idlealchemist.model.afterBuyExtraHand
+import com.example.idlealchemist.model.availableEssence
+import com.example.idlealchemist.model.levelOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/**
+ * Harder stages: combined goals, restrictions with retry, and Essence upgrades.
+ */
+class StageRulesTest {
+
+    private fun stage(
+        number: Int,
+        goal: StageGoal,
+        extraGoals: List<StageGoal> = emptyList(),
+        restrictions: List<StageRestriction> = emptyList(),
+        rewardEssence: Int = 50,
+    ) = TrailStage(
+        number = number,
+        title = "Stage $number",
+        element = "Fire",
+        objective = "",
+        reward = "",
+        goal = goal,
+        rewardEssence = rewardEssence,
+        extraGoals = extraGoals,
+        restrictions = restrictions,
+    )
+
+    private fun repo(vararg stages: TrailStage) = TrailProgressRepository(stages.toList()) { 0L }
+
+    private fun TrailProgressRepository.level(number: Int, profileId: String = "a"): LevelProgress =
+        progress.value[profileId]?.levels?.get(number) ?: LevelProgress()
+
+    private fun TrailProgressRepository.tapTimes(number: Int, times: Int) = repeat(times) { tap("a", number) }
+
+    // ---------- Combined goals ----------
+
+    @Test
+    fun combinedGoalsNeedEveryGoal() {
+        val repo = repo(stage(1, StageGoal.Taps(10), extraGoals = listOf(StageGoal.BuyUpgrades(strongerStir = 1))))
+
+        repo.tapTimes(1, 10)
+
+        assertFalse(repo.level(1).completed, "10 taps alone shouldn't finish a stage that also needs an upgrade")
+    }
+
+    @Test
+    fun buyingTheLastRequiredUpgradeCompletesTheStage() {
+        val repo = repo(stage(1, StageGoal.Taps(10), extraGoals = listOf(StageGoal.BuyUpgrades(strongerStir = 1))))
+        repo.tapTimes(1, 10)
+
+        repo.buyExtraClick("a", 1)
+
+        assertTrue(repo.level(1).completed)
+    }
+
+    @Test
+    fun holdSparksCountsSparksHeldNotSpent() {
+        val repo = repo(stage(1, StageGoal.HoldSparks(15)))
+        repo.tapTimes(1, 10)
+        repo.buyExtraClick("a", 1) // spends all 10
+        repo.tapTimes(1, 5) // 5 taps at 2 per tap = 10 held
+
+        assertEquals(10, repo.level(1).game.points)
+        assertFalse(repo.level(1).completed)
+    }
+
+    @Test
+    fun brewSparksCountsApprenticeProduction() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(160)))
+        repo.tapTimes(1, 150)
+        repo.buyApprentice("a", 1)
+
+        repeat(10) { repo.tick("a", 1) }
+
+        assertTrue(repo.level(1).completed)
+    }
+
+    // ---------- Restrictions ----------
+
+    @Test
+    fun runningOutOfTapsFailsTheAttempt() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(20), restrictions = listOf(StageRestriction.TapLimit(10))))
+
+        repo.tapTimes(1, 12)
+
+        val level = repo.level(1)
+        assertTrue(level.failed)
+        assertFalse(level.completed)
+        assertEquals(10, level.game.stats.manualClicks, "taps after failing are ignored")
+    }
+
+    @Test
+    fun meetingTheGoalWithTheLastTapStillCounts() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(10), restrictions = listOf(StageRestriction.TapLimit(10))))
+
+        repo.tapTimes(1, 10)
+
+        assertTrue(repo.level(1).completed)
+        assertFalse(repo.level(1).failed)
+    }
+
+    @Test
+    fun retryStartsAFailedStageOver() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(20), restrictions = listOf(StageRestriction.TapLimit(10))))
+        repo.tapTimes(1, 10)
+
+        repo.retryStage("a", 1)
+
+        val level = repo.level(1)
+        assertFalse(level.failed)
+        assertEquals(0, level.game.points)
+        assertEquals(0, level.game.stats.manualClicks)
+    }
+
+    @Test
+    fun runningOutOfTimeFailsTheAttempt() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(1000), restrictions = listOf(StageRestriction.TimeLimit(3))))
+        repo.tapTimes(1, 1)
+
+        repeat(3) { repo.tick("a", 1) }
+
+        assertTrue(repo.level(1).failed)
+    }
+
+    @Test
+    fun noApprenticesStageRefusesToHire() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(10_000), restrictions = listOf(StageRestriction.NoApprentices)))
+        repo.tapTimes(1, 150)
+
+        repo.buyApprentice("a", 1)
+
+        assertEquals(0, repo.level(1).game.apprenticeCount)
+        assertEquals(150, repo.level(1).game.points)
+    }
+
+    @Test
+    fun noPotionsStageIgnoresPotionBoosts() {
+        val boosted = GameState(activePotions = listOf(ActivePotion("double_tap", 30)))
+
+        assertEquals(2, boosted.clickGain)
+        assertEquals(1, boosted.copy(potionsBlocked = true).clickGain)
+    }
+
+    @Test
+    fun noPotionsStageRefusesToSellPotions() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(10_000), restrictions = listOf(StageRestriction.NoPotions)))
+        repo.tapTimes(1, 1)
+
+        repo.buyPotion("a", "double_tap")
+
+        assertTrue(repo.level(1).game.activePotions.isEmpty())
+    }
+
+    // ---------- Essence upgrades ----------
+
+    private fun repoWithEssence(): TrailProgressRepository {
+        val repo = repo(stage(1, StageGoal.Taps(1), rewardEssence = 100), stage(2, StageGoal.Taps(1000)))
+        repo.tapTimes(1, 1) // completes stage 1: +100 Essence
+        return repo
+    }
+
+    @Test
+    fun perksCostEssenceEarnedFromStages() {
+        val repo = repo(stage(1, StageGoal.Taps(1), rewardEssence = 100))
+        assertFalse(repo.buyPerk("a", EssencePerks.StrongerHands.id), "no Essence before clearing a stage")
+
+        repo.tapTimes(1, 1)
+
+        assertTrue(repo.buyPerk("a", EssencePerks.StrongerHands.id))
+        val profile = repo.progress.value.getValue("a")
+        assertEquals(1, profile.perks.levelOf(EssencePerks.StrongerHands))
+        assertEquals(40, profile.availableEssence(repo.stages)) // 100 earned - 60 spent
+    }
+
+    @Test
+    fun cannotBuyAPerkWithoutEnoughEssence() {
+        val repo = repoWithEssence()
+        repo.buyPerk("a", EssencePerks.StrongerHands.id) // 60, leaves 40
+
+        assertFalse(repo.buyPerk("a", EssencePerks.StrongerHands.id)) // level 2 costs 120
+        assertEquals(1, repo.progress.value.getValue("a").perks.levelOf(EssencePerks.StrongerHands))
+    }
+
+    @Test
+    fun strongerHandsAddsSparksPerTapInOtherStages() {
+        val repo = repoWithEssence()
+        repo.buyPerk("a", EssencePerks.StrongerHands.id)
+
+        repo.tapTimes(2, 1)
+
+        assertEquals(2, repo.level(2).game.points)
+    }
+
+    @Test
+    fun headStartGivesSparksWhenAStageBegins() {
+        val repo = repoWithEssence()
+        repo.buyPerk("a", EssencePerks.HeadStart.id)
+
+        repo.tapTimes(2, 1)
+
+        assertEquals(26, repo.level(2).game.points) // 25 head start + 1 tap
+    }
+
+    @Test
+    fun cheaperUpgradesLowerUpgradePrices() {
+        val repo = repoWithEssence()
+        repo.buyPerk("a", EssencePerks.CheaperUpgrades.id) // 90 of 100
+
+        repo.tapTimes(2, 9)
+        repo.buyExtraClick("a", 2) // 10% off a 10-spark upgrade = 9
+
+        assertEquals(2, repo.level(2).game.clickPower)
+        assertEquals(0, repo.level(2).game.points)
+    }
+
+    // ---------- Bug fix ----------
+
+    @Test
+    fun extraHandChecksItsOwnPrice() {
+        // Used to compare against the Stronger Grip cost and let sparks go negative.
+        val game = GameState(points = 40, extraClickCost = 10, extraHandCost = 50)
+
+        assertSame(game, game.afterBuyExtraHand())
+    }
+}
