@@ -34,7 +34,7 @@ object EssencePerks {
         id = "stronger_hands",
         name = "Stronger Hands",
         description = "+1 spark per tap in every stage",
-        maxLevel = 5,
+        maxLevel = 10,
         baseCost = 60,
     )
 
@@ -43,7 +43,7 @@ object EssencePerks {
         id = "head_start",
         name = "Head Start",
         description = "Begin every stage with +$HeadStartSparksPerLevel sparks",
-        maxLevel = 5,
+        maxLevel = 10,
         baseCost = 50,
     )
 
@@ -52,7 +52,7 @@ object EssencePerks {
         id = "cheaper_upgrades",
         name = "Cheaper Upgrades",
         description = "Upgrades cost $DiscountPercentPerLevel% less in every stage",
-        maxLevel = 3,
+        maxLevel = 5,
         baseCost = 90,
     )
 
@@ -61,7 +61,7 @@ object EssencePerks {
         id = "swift_apprentices",
         name = "Swift Apprentices",
         description = "Each apprentice brews +1 spark per second",
-        maxLevel = 3,
+        maxLevel = 6,
         baseCost = 120,
     )
 
@@ -93,6 +93,7 @@ fun GameState.withPerks(perks: Map<String, Int>, stage: TrailStage?): GameState 
     bonusApprenticePower = perks.levelOf(EssencePerks.SwiftApprentices),
     discountPercent = perks.levelOf(EssencePerks.CheaperUpgrades) * DiscountPercentPerLevel,
     potionsBlocked = stage?.allowsPotions == false,
+    stageNumber = stage?.number ?: 0,
 )
 
 /** Sparks a new stage (or a retry) starts with, from Head Start. */

@@ -10,7 +10,7 @@ import com.example.idlealchemist.model.AlchemistProfile
 import com.example.idlealchemist.model.LevelProgress
 import com.example.idlealchemist.model.ProfileProgress
 import com.example.idlealchemist.model.StageStatus
-import com.example.idlealchemist.model.stageStatuses
+import com.example.idlealchemist.model.statuses
 import kotlinx.coroutines.delay
 
 /**
@@ -38,10 +38,12 @@ fun StageRoute(
     val allProgress by trailProgress.progress.collectAsState()
     val profileProgress = allProgress[profile.id] ?: ProfileProgress()
     val levels = profileProgress.levels
-    val currentStages = trailProgress.currentLevelMap.levels
+    // Stage numbers are unique across maps, so the stage's own map is found from its number.
+    val stageMap = trailProgress.mapContaining(stageNumber)
+    val currentStages = stageMap?.levels.orEmpty()
     val stageIndex = currentStages.indexOfFirst { it.number == stageNumber }
     val stage = currentStages.getOrNull(stageIndex)
-    val status = stageStatuses(currentStages, levels)[stageNumber]
+    val status = stageMap?.statuses(levels)?.get(stageNumber)
 
     if (stage == null || status == null) {
         StageUnavailable("This level does not exist.", onBackToTrail, modifier)
@@ -50,7 +52,9 @@ fun StageRoute(
 
     if (status == StageStatus.LOCKED) {
         StageUnavailable(
-            message = "Complete level ${currentStages[stageIndex - 1].number} to unlock this level.",
+            message = currentStages.getOrNull(stageIndex - 1)
+                ?.let { "Complete level ${it.number} to unlock this level." }
+                ?: "Complete level ${stageMap?.unlockAfterStage} to open this map.",
             onBackToTrail = onBackToTrail,
             modifier = modifier,
         )
@@ -78,6 +82,7 @@ fun StageRoute(
         onBuyExtraClick = { trailProgress.buyExtraClick(profile.id, stageNumber) },
         onBuyApprentice = { trailProgress.buyApprentice(profile.id, stageNumber) },
         onBuyExtraHand = { trailProgress.buyExtraHand(profile.id, stageNumber) },
+        onBuyStageUpgrade = { upgradeId -> trailProgress.buyStageUpgrade(profile.id, stageNumber, upgradeId) },
         onOpenNextStage = { nextStage?.let { onOpenStage(it.number) } },
         onBackToTrail = onBackToTrail,
         onRetry = { trailProgress.retryStage(profile.id, stageNumber) },

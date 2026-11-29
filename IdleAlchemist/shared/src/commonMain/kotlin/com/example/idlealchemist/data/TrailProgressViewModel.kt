@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.example.idlealchemist.model.ContactMessage
 import com.example.idlealchemist.model.LevelMap
 import com.example.idlealchemist.model.ProfileProgress
+import com.example.idlealchemist.model.TrailStage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -29,6 +30,19 @@ class TrailProgressViewModel : ViewModel() {
 
     /** Selects a level map by its internal ID. */
     fun selectMap(mapId: Int) = repository.selectMap(mapId)
+
+    /** Stages of every real map; Essence is counted across all of them. */
+    val progressionStages: List<TrailStage> get() = repository.progressionStages
+
+    /** Any map's stage by its number. */
+    fun stageByNumber(stageNumber: Int): TrailStage? = repository.stageByNumber(stageNumber)
+
+    /** The map holding [stageNumber]. */
+    fun mapContaining(stageNumber: Int): LevelMap? = repository.mapContaining(stageNumber)
+
+    /** Buys an upgrade unlocked by later stages. */
+    fun buyStageUpgrade(profileId: String, stageNumber: Int, upgradeId: String) =
+        repository.buyStageUpgrade(profileId, stageNumber, upgradeId)
 
     fun tap(profileId: String, stageNumber: Int) = repository.tap(profileId, stageNumber)
     fun buyExtraClick(profileId: String, stageNumber: Int) = repository.buyExtraClick(profileId, stageNumber)

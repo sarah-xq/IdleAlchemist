@@ -2,7 +2,11 @@ package com.example.idlealchemist.data
 
 import com.example.idlealchemist.feature.trail.AvailableLevelMaps
 import com.example.idlealchemist.feature.trail.CrucibleTrailStages
+import com.example.idlealchemist.model.DebugMapId
 import com.example.idlealchemist.model.LevelMap
+import com.example.idlealchemist.model.StageUpgrades
+import com.example.idlealchemist.model.afterBuyStageUpgrade
+import com.example.idlealchemist.model.statuses
 import com.example.idlealchemist.model.withPerks
 import com.example.idlealchemist.model.levelOf
 import com.example.idlealchemist.model.headStartSparks
@@ -22,7 +26,6 @@ import com.example.idlealchemist.model.afterBuyPotion
 import com.example.idlealchemist.model.afterDeleteAchievement
 import com.example.idlealchemist.model.afterTap
 import com.example.idlealchemist.model.afterTick
-import com.example.idlealchemist.model.stageStatuses
 import com.example.idlealchemist.model.withAchievements
 import com.example.idlealchemist.model.withUnlocks
 import kotlin.time.TimeSource
@@ -77,6 +80,21 @@ class TrailProgressRepository(
     val stages: List<TrailStage>
         get() = currentLevelMap.levels
 
+    /**
+     * Stages of every real map (not the debug map), in play order. Essence is earned and spent
+     * across all of them, so it carries from one map to the next.
+     */
+    val progressionStages: List<TrailStage>
+        get() = availableMaps.filter { it.id != DebugMapId }.flatMap { it.levels }
+
+    /** The map holding [stageNumber]; stage numbers are unique across maps. */
+    fun mapContaining(stageNumber: Int): LevelMap? =
+        availableMaps.firstOrNull { map -> map.levels.any { it.number == stageNumber } }
+
+    /** Any map's stage by its number. */
+    fun stageByNumber(stageNumber: Int): TrailStage? =
+        mapContaining(stageNumber)?.levels?.firstOrNull { it.number == stageNumber }
+
     /** Switches the active level map by its internal level map ID. */
     fun selectMap(mapId: Int) {
         if (availableMaps.any { it.id == mapId }) {
@@ -91,7 +109,7 @@ class TrailProgressRepository(
      * @param stageNumber Stage being played.
      */
     fun tap(profileId: String, stageNumber: Int) {
-        val stage = stages.firstOrNull { it.number == stageNumber } ?: return
+        val stage = stageByNumber(stageNumber) ?: return
         val now = nowMillis()
         updateLevel(profileId, stageNumber) { level -> level.afterTap(stage, now) }
     }
@@ -104,7 +122,7 @@ class TrailProgressRepository(
 
     /** Hires an apprentice inside one stage's game, unless the stage forbids apprentices. */
     fun buyApprentice(profileId: String, stageNumber: Int) {
-        val stage = stages.firstOrNull { it.number == stageNumber } ?: return
+        val stage = stageByNumber(stageNumber) ?: return
         if (!stage.allowsApprentices) return
         updateLevel(profileId, stageNumber) { level ->
             level.copy(game = level.game.afterBuyApprentice())
@@ -117,6 +135,19 @@ class TrailProgressRepository(
         }
 
     /**
+     * Buys an upgrade that later stages unlock (see [StageUpgrades]). Ignored in stages before
+     * its unlock stage.
+     *
+     * @param upgradeId ID of the [StageUpgrades] entry.
+     */
+    fun buyStageUpgrade(profileId: String, stageNumber: Int, upgradeId: String) {
+        val upgrade = StageUpgrades.byId(upgradeId) ?: return
+        updateLevel(profileId, stageNumber) { level ->
+            level.copy(game = level.game.afterBuyStageUpgrade(upgrade))
+        }
+    }
+
+    /**
      * Activates a potion in the stage the shop boosts: the last stage
      * played, or the first stage before any has been played.
      *
@@ -126,7 +157,7 @@ class TrailProgressRepository(
     fun buyPotion(profileId: String, potionId: String) {
         val stageNumber = shopStage(profileId)
         // Stages with the "no potions" restriction can't be sold one.
-        if (stages.firstOrNull { it.number == stageNumber }?.allowsPotions == false) return
+        if (stageByNumber(stageNumber)?.allowsPotions == false) return
         // Already paid for, so it's applied even if that stage's attempt has failed.
         updateLevel(profileId, stageNumber, allowWhenFailed = true) { level ->
             level.copy(game = level.game.afterBuyPotion(potionId))
@@ -201,7 +232,7 @@ class TrailProgressRepository(
      * @param stageNumber Stage to restart.
      */
     fun retryStage(profileId: String, stageNumber: Int) {
-        val stage = stages.firstOrNull { it.number == stageNumber } ?: return
+        val stage = stageByNumber(stageNumber) ?: return
         updateProfile(profileId) { profile ->
             val wasCompleted = profile.levels[stageNumber]?.completed == true
             profile.copy(
@@ -214,7 +245,7 @@ class TrailProgressRepository(
     /**
      * Buys the next level of an Essence upgrade, if the alchemist has enough Essence.
      *
-     * Essence comes from completed stages' rewards on the current level map.
+     * Essence comes from completed stages' rewards on every map.
      *
      * @param profileId Alchemist buying the upgrade.
      * @param perkId Upgrade to buy (see [EssencePerks]).
@@ -225,7 +256,7 @@ class TrailProgressRepository(
         var bought = false
         updateProfile(profileId) { profile ->
             val cost = perk.costOf(profile.perks.levelOf(perk))
-            if (cost == null || profile.availableEssence(stages) < cost) {
+            if (cost == null || profile.availableEssence(progressionStages) < cost) {
                 profile
             } else {
                 bought = true
@@ -250,8 +281,8 @@ class TrailProgressRepository(
         allowWhenFailed: Boolean = false,
         change: (LevelProgress) -> LevelProgress,
     ) = updateProfile(profileId) { profile ->
-        val status = stageStatuses(stages, profile.levels)[stageNumber]
-        val stage = stages.firstOrNull { it.number == stageNumber }
+        val status = mapContaining(stageNumber)?.statuses(profile.levels)?.get(stageNumber)
+        val stage = stageByNumber(stageNumber)
 
         if (status == null || status == StageStatus.LOCKED || stage == null) {
             profile

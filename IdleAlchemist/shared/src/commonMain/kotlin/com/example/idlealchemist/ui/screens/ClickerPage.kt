@@ -32,6 +32,14 @@ import idlealchemist.shared.generated.resources.icon_stir
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.lazy.items
 import idlealchemist.shared.generated.resources.icon_apprentice
+import idlealchemist.shared.generated.resources.cauldron
+import idlealchemist.shared.generated.resources.icon_potion
+import idlealchemist.shared.generated.resources.nav_grimoire
+import com.example.idlealchemist.model.AlembicSparksPerSecond
+import com.example.idlealchemist.model.BellowsPercentPerLevel
+import com.example.idlealchemist.model.StageUpgrade
+import com.example.idlealchemist.model.StageUpgrades
+import com.example.idlealchemist.model.isUnlocked
 
 data class Upgrade(
     val id: Int,
@@ -82,6 +90,41 @@ fun upgrade(
     )
 )
 
+/**
+ * Upgrades that later stages unlock (Alembic from stage 11, Ember Bellows from 21,
+ * Transmutation Circle from 35). Only the ones this stage has unlocked are listed.
+ */
+fun stageUpgrades(state: GameState, onBuy: (upgradeId: String) -> Unit): List<Upgrade> =
+    StageUpgrades.all.filter { state.isUnlocked(it) }.map { upgrade ->
+        val level = state.levelOf(upgrade)
+        Upgrade(
+            id = 3 + StageUpgrades.all.indexOf(upgrade),
+            icon = when (upgrade) {
+                StageUpgrades.Alembic -> Res.drawable.icon_potion
+                StageUpgrades.EmberBellows -> Res.drawable.cauldron
+                else -> Res.drawable.nav_grimoire
+            },
+            name = upgrade.name,
+            description = when (upgrade) {
+                StageUpgrades.Alembic -> "+ ${level * AlembicSparksPerSecond} per second"
+                StageUpgrades.EmberBellows -> "+ ${level * BellowsPercentPerLevel}% all sparks"
+                else -> "Taps add ${level}s of brewing"
+            },
+            level = level,
+            cost = state.priceOf(upgrade),
+            actionLevel = when (upgrade) {
+                StageUpgrades.Alembic -> "Build"
+                StageUpgrades.EmberBellows -> "Fan"
+                else -> "Draw"
+            },
+            onClick = { onBuy(upgrade.id) },
+        )
+    }
+
+/** The next upgrade this stage hasn't unlocked yet, if it is on the trail at all. */
+private fun nextLockedUpgrade(state: GameState): StageUpgrade? =
+    if (state.stageNumber <= 0) null else StageUpgrades.all.firstOrNull { !state.isUnlocked(it) }
+
 /** Sparks per tap from Stronger Grip, including the Stronger Hands Essence bonus. */
 private fun stirDescription(state: GameState): String =
     "+ ${state.clickPower + state.bonusClickPower} per tap"
@@ -107,12 +150,16 @@ fun ClickerPage(
     apprenticesAllowed: Boolean = true,
     /** False when the caller shows achievement notices somewhere else (e.g. a stage's objective card). */
     showUnlockBanner: Boolean = true,
+    /** Buys an upgrade unlocked by later stages, by its [StageUpgrades] ID. */
+    onBuyStageUpgrade: (upgradeId: String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
 
     // Stages with the "no apprentices" restriction hide the Apprentice upgrade (id 1).
     val upgrades = upgrade(state, onBuyExtraClick, onBuyApprentice, onBuyExtraHand)
-        .filter { apprenticesAllowed || it.id != 1 }
+        .filter { apprenticesAllowed || it.id != 1 } +
+        stageUpgrades(state, onBuyStageUpgrade)
+    val nextLocked = nextLockedUpgrade(state)
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -139,8 +186,16 @@ fun ClickerPage(
                 text = "UPGRADES",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = ClickerTheme.colors.vellum,
-                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                modifier = Modifier.padding(start = 4.dp, bottom = if (nextLocked == null) 8.dp else 2.dp)
             )
+            if (nextLocked != null) {
+                Text(
+                    text = "New upgrade at stage ${nextLocked.unlockStage}: ${nextLocked.name}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ClickerTheme.colors.vellum.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                )
+            }
             LazyColumn(modifier = Modifier.weight(1f)) {
                 items(upgrades, key = { it.id }) { upgrade ->
                     UpgradeCard(

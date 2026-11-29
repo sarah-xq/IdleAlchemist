@@ -343,10 +343,8 @@ private fun GameContent(
 
                 entry<AppRoute.Shop> { route ->
                     val stageNumber = trailProgress.shopStage(route.profile.id)
-                    val mapStages = trailProgress.currentLevelMap.levels
-                    val stage = mapStages.firstOrNull { stage ->
-                        stage.number == stageNumber
-                    } ?: mapStages.first()
+                    val stage = trailProgress.stageByNumber(stageNumber)
+                        ?: trailProgress.progressionStages.first()
                     val profileProgress = allProgress[route.profile.id] ?: ProfileProgress()
                     val stageGame = profileProgress.levels[stageNumber]?.game ?: GameState()
 
@@ -362,7 +360,7 @@ private fun GameContent(
                             trailProgress.buyPotion(route.profile.id, potionId)
                         },
                         // Essence section: permanent upgrades paid with stage rewards.
-                        essenceAvailable = profileProgress.availableEssence(mapStages),
+                        essenceAvailable = profileProgress.availableEssence(trailProgress.progressionStages),
                         perks = profileProgress.perks,
                         onBuyPerk = { perkId ->
                             trailProgress.buyPerk(route.profile.id, perkId)

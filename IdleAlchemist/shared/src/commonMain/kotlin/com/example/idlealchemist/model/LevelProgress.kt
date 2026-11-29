@@ -50,7 +50,8 @@ fun LevelProgress.goalProgress(goal: StageGoal): Int {
         is StageGoal.BrewSparks -> game.stats.brewed
         is StageGoal.BuyUpgrades ->
             minOf(game.stats.extraClicksBought, goal.strongerStir) +
-                minOf(game.stats.apprenticesHired, goal.apprentices)
+                minOf(game.stats.apprenticesHired, goal.apprentices) +
+                minOf(game.stats.alembicsBuilt, goal.alembics)
     }
     return reached.coerceAtMost(goal.target)
 }
@@ -101,19 +102,21 @@ fun LevelProgress.afterTap(stage: TrailStage, nowMillis: Long): LevelProgress {
 }
 
 /**
- * Decides whether each stage can be played: the first stage always can,
+ * Decides whether each stage can be played: the first stage can when [firstStageUnlocked],
  * and every later stage needs the stage before it completed.
  *
  * @param stages Stages in trail order.
  * @param levels Saved progress keyed by stage number.
+ * @param firstStageUnlocked False for a map whose first stage waits on another map's boss.
  * @return Status of every stage, keyed by stage number.
  */
 fun stageStatuses(
     stages: List<TrailStage>,
     levels: Map<Int, LevelProgress>,
+    firstStageUnlocked: Boolean = true,
 ): Map<Int, StageStatus> = stages.withIndex().associate { (index, stage) ->
-    val previousCompleted = index == 0 ||
-            levels[stages[index - 1].number]?.completed == true
+    val previousCompleted =
+        if (index == 0) firstStageUnlocked else levels[stages[index - 1].number]?.completed == true
 
     stage.number to when {
         levels[stage.number]?.completed == true -> StageStatus.COMPLETED

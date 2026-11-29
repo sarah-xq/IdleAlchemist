@@ -51,7 +51,7 @@ class LevelMapTest {
     fun pinewoodsLevelMapIsConfiguredCorrectlyFromSpec() {
         assertEquals(1, PinewoodsLevelMap.id)
         assertEquals("The Alchemist's Tome: Pinewoods", PinewoodsLevelMap.worldName)
-        assertEquals(10, PinewoodsLevelMap.levels.size)
+        assertEquals(30, PinewoodsLevelMap.levels.size)
 
         val firstLevel = PinewoodsLevelMap.levels.first()
         assertEquals(1, firstLevel.number)
@@ -59,17 +59,24 @@ class LevelMapTest {
         assertEquals("I", firstLevel.roman)
         assertEquals("Dewdrop Tonic", firstLevel.potion)
 
+        // The original final stage is now the first of three bosses.
+        val sanctum = PinewoodsLevelMap.levels[9]
+        assertEquals(10, sanctum.number)
+        assertEquals("The Alchemist's Sanctum", sanctum.title)
+        assertEquals("X", sanctum.roman)
+        assertTrue(sanctum.isBoss)
+
         val lastLevel = PinewoodsLevelMap.levels.last()
-        assertEquals(10, lastLevel.number)
-        assertEquals("The Alchemist's Sanctum", lastLevel.title)
-        assertEquals("X", lastLevel.roman)
+        assertEquals(30, lastLevel.number)
+        assertEquals("Heart of the Pinewoods", lastLevel.title)
+        assertEquals("XXX", lastLevel.roman)
         assertTrue(lastLevel.isBoss)
     }
 
     @Test
     fun levelOrderIsPreservedAndImmutableByUsers() {
         val originalOrder = PinewoodsLevelMap.levels.map { it.number }
-        val expectedOrder = (1..10).toList()
+        val expectedOrder = (1..30).toList()
 
         assertEquals(expectedOrder, originalOrder)
     }
@@ -83,7 +90,7 @@ class LevelMapTest {
         val initialStatuses = stageStatuses(levels, repository.progress.value[profileId]?.levels.orEmpty())
 
         assertEquals(StageStatus.UNLOCKED, initialStatuses[1])
-        for (lvlNum in 2..10) {
+        for (lvlNum in 2..30) {
             assertEquals(StageStatus.LOCKED, initialStatuses[lvlNum])
         }
 
@@ -114,7 +121,7 @@ class LevelMapTest {
 
         assertEquals(1, repository.currentLevelMap.id)
         assertEquals("The Alchemist's Tome: Pinewoods", repository.currentLevelMap.worldName)
-        assertEquals(10, repository.currentLevelMap.levels.size)
+        assertEquals(30, repository.currentLevelMap.levels.size)
 
         repository.selectMap(999)
 

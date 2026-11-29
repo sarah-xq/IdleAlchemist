@@ -55,6 +55,7 @@ fun ProfileProgress.totalStats(): GameStats =
             apprenticesHired = total.apprenticesHired + stats.apprenticesHired,
             extraClicksBought = total.extraClicksBought + stats.extraClicksBought,
             potionsUsed = total.potionsUsed + stats.potionsUsed,
+            alembicsBuilt = total.alembicsBuilt + stats.alembicsBuilt,
         )
     }
 

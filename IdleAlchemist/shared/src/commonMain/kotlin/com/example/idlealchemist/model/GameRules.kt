@@ -83,6 +83,27 @@ fun GameState.afterDeleteAchievement(id: String): GameState {
     )
 }
 
+/**
+ * Buys one stage-unlocked upgrade (Alembic, Ember Bellows, Transmutation Circle).
+ * Ignored before the upgrade's unlock stage or without enough sparks.
+ */
+fun GameState.afterBuyStageUpgrade(upgrade: StageUpgrade): GameState {
+    val price = priceOf(upgrade)
+    if (!isUnlocked(upgrade) || points < price) return this
+    val paid = copy(points = points - price)
+    fun grown(cost: Int) = cost + (cost * upgrade.growth).roundToInt()
+    return when (upgrade) {
+        StageUpgrades.Alembic -> paid.copy(
+            alembicCount = alembicCount + 1,
+            alembicCost = grown(alembicCost),
+            stats = stats.copy(alembicsBuilt = stats.alembicsBuilt + 1),
+        )
+        StageUpgrades.EmberBellows -> paid.copy(bellowsLevel = bellowsLevel + 1, bellowsCost = grown(bellowsCost))
+        StageUpgrades.TransmutationCircle -> paid.copy(circleLevel = circleLevel + 1, circleCost = grown(circleCost))
+        else -> this
+    }
+}
+
 fun GameState.afterBuyExtraHand(): GameState =
     if (points < extraHandPrice) this else copy(
         points = points - extraHandPrice,

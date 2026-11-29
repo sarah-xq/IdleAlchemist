@@ -60,6 +60,7 @@ import com.example.idlealchemist.ui.screens.ClickerPage
  * @param onOpenNextStage Called to continue to [nextStage].
  * @param onBackToTrail Called to return to the stage map.
  * @param onRetry Called to restart the stage after running out of taps or time.
+ * @param onBuyStageUpgrade Called with an upgrade ID to buy an upgrade later stages unlock.
  * @param modifier Configuration applied to the screen container.
  */
 @Composable
@@ -74,6 +75,7 @@ fun StageScreen(
     onOpenNextStage: () -> Unit,
     onBackToTrail: () -> Unit,
     onRetry: () -> Unit,
+    onBuyStageUpgrade: (upgradeId: String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // Show the completion pop-up only when the stage is finished during this visit,
@@ -108,6 +110,7 @@ fun StageScreen(
             onBuyExtraHand = onBuyExtraHand,
             apprenticesAllowed = stage.allowsApprentices,
             showUnlockBanner = false, // shown in the objective card instead
+            onBuyStageUpgrade = onBuyStageUpgrade,
             modifier = Modifier.weight(1f),
         )
     }
@@ -324,6 +327,7 @@ internal fun goalProgressLabel(goal: StageGoal, reached: Int): String = when (go
     is StageGoal.BuyUpgrades -> buildList {
         if (goal.strongerStir > 0) add("Stronger Grip ×${goal.strongerStir}")
         if (goal.apprentices > 0) add("Apprentice ×${goal.apprentices}")
+        if (goal.alembics > 0) add("Alembic ×${goal.alembics}")
     }.joinToString(prefix = "Upgrades: $reached / ${goal.target} (", separator = ", ", postfix = ")")
 }
 

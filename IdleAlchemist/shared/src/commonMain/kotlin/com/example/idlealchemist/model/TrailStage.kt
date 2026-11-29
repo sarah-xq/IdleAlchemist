@@ -134,12 +134,14 @@ sealed interface StageGoal {
      *
      * @property strongerStir Stronger Grip upgrades required.
      * @property apprentices Apprentices required.
+     * @property alembics Alembics required (unlocked from stage 11).
      */
     data class BuyUpgrades(
         val strongerStir: Int = 0,
         val apprentices: Int = 0,
+        val alembics: Int = 0,
     ) : StageGoal {
-        override val target: Int get() = strongerStir + apprentices
+        override val target: Int get() = strongerStir + apprentices + alembics
     }
 
     /**
