@@ -1,3 +1,7 @@
+/*
+ * Main coding: William Domingue-Fraser, with help from Claude (AI) on Supabase accounts and the global leaderboard.
+ * AI-generated code: ~90% (part of the Supabase / global leaderboard AI level-up)
+ */
 package com.example.idlealchemist.cloud
 
 import androidx.compose.foundation.background
@@ -26,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import com.example.idlealchemist.model.AlchemistProfile
 import com.example.idlealchemist.model.TrailStage
 import com.example.idlealchemist.model.leaderboardStatsOf
@@ -73,11 +78,38 @@ fun AccountGate(content: @Composable (CloudAccount?) -> Unit) {
 
     val accounts = remember { AccountRepository(Supabase.client) }
     val state by accounts.state.collectAsState(AccountState.Loading)
+    val scope = rememberCoroutineScope()
+    // The player whose save is already loaded in this session. If their connection drops mid-game
+    // they keep playing (saves wait and retry); only a fresh start waits for the connection.
+    var playingUserId by remember { mutableStateOf<String?>(null) }
 
     when (val current = state) {
         AccountState.Loading -> CenteredMessage("Checking your account…", showSpinner = true)
-        AccountState.SignedOut -> AccountScreen(accounts)
-        is AccountState.SignedIn -> content(CloudAccount(current.account, accounts))
+        AccountState.SignedOut -> {
+            SideEffect { playingUserId = null }
+            AccountScreen(accounts)
+        }
+        is AccountState.SignedIn -> {
+            SideEffect { playingUserId = current.account.userId }
+            content(CloudAccount(current.account, accounts))
+        }
+        is AccountState.Reconnecting ->
+            if (playingUserId == current.account.userId) {
+                content(CloudAccount(current.account, accounts))
+            } else {
+                // Never load the save without a live session: it would look empty.
+                CenteredMessage(
+                    message = "Reconnecting to your account… Your progress is safe in the cloud. " +
+                        "Check your internet connection.",
+                    showSpinner = true,
+                    primaryAction = "Try again" to {
+                        scope.launch { runCatching { accounts.retryConnection() } }
+                    },
+                    secondaryAction = "Sign out" to {
+                        scope.launch { runCatching { accounts.signOut() } }
+                    },
+                )
+            }
     }
 }
 
@@ -289,6 +321,9 @@ private fun snapshotOf(
 
 /** Turns cloud save errors into messages the player (or developer) can act on. */
 internal fun friendlySaveMessage(error: Throwable): String {
+    if (error is CloudSessionNotReadyException) {
+        return "Still reconnecting to your account. Check your internet connection and try again."
+    }
     val text = (error.message.orEmpty() + " " + error.cause?.message.orEmpty()).lowercase()
     return when {
         "player_saves" in text && ("does not exist" in text || "could not find" in text) ||

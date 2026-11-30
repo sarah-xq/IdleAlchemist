@@ -1,3 +1,7 @@
+/*
+ * Main coding: William Domingue-Fraser, with help from Claude (AI) on Supabase accounts and the global leaderboard.
+ * AI-generated code: ~90% (part of the Supabase / global leaderboard AI level-up)
+ */
 package com.example.idlealchemist.cloud
 
 import io.github.jan.supabase.SupabaseClient
@@ -29,6 +33,13 @@ sealed interface AccountState {
 
     /** A player is signed in. */
     data class SignedIn(val account: SignedInAccount) : AccountState
+
+    /**
+     * A player is remembered on this device, but their session couldn't be refreshed yet
+     * (usually no internet right after the phone starts). Their cloud save can't be read until
+     * the session is back, so the game must not load or save in this state.
+     */
+    data class Reconnecting(val account: SignedInAccount) : AccountState
 }
 
 /** Outcome of creating an account. */
@@ -55,9 +66,11 @@ class AccountRepository(private val client: SupabaseClient) {
                 ?.let { user -> AccountState.SignedIn(SignedInAccount(user.id, user.email.orEmpty())) }
                 ?: AccountState.SignedOut
             is SessionStatus.NotAuthenticated -> AccountState.SignedOut
-            // Couldn't refresh the session (usually offline): keep the remembered player signed in.
+            // Couldn't refresh the session (usually offline right after the phone starts). Requests
+            // made now would go out without a valid session, and the save table's security rules
+            // would hide the player's save, making it look like a brand-new account. So wait.
             is SessionStatus.RefreshFailure -> client.auth.currentUserOrNull()
-                ?.let { user -> AccountState.SignedIn(SignedInAccount(user.id, user.email.orEmpty())) }
+                ?.let { user -> AccountState.Reconnecting(SignedInAccount(user.id, user.email.orEmpty())) }
                 ?: AccountState.SignedOut
         }
     }
@@ -86,6 +99,11 @@ class AccountRepository(private val client: SupabaseClient) {
         } else {
             SignUpResult.SignedIn
         }
+    }
+
+    /** Tries to refresh the remembered session now instead of waiting for the automatic retry. */
+    suspend fun retryConnection() {
+        runAuth { client.auth.refreshCurrentSession() }
     }
 
     /** Signs the player out on this device. */

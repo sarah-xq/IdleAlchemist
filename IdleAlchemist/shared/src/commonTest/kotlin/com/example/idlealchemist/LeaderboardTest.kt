@@ -1,3 +1,7 @@
+/*
+ * Main coding: William Domingue-Fraser, with help from Claude (AI) on Supabase accounts and the global leaderboard.
+ * AI-generated code: ~90% (part of the Supabase / global leaderboard AI level-up)
+ */
 package com.example.idlealchemist
 
 import com.example.idlealchemist.cloud.LeaderboardRow

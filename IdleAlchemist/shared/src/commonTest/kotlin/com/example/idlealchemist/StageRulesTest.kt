@@ -1,3 +1,7 @@
+/*
+ * Main coding: William Domingue-Fraser
+ * AI-generated code: ~90%
+ */
 package com.example.idlealchemist
 
 import com.example.idlealchemist.data.TrailProgressRepository
