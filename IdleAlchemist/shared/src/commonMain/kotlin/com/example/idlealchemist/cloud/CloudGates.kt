@@ -25,7 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.CompositionLocalProvider
 import com.example.idlealchemist.model.AlchemistProfile
+import com.example.idlealchemist.model.TrailStage
+import com.example.idlealchemist.model.leaderboardStatsOf
 import com.example.idlealchemist.model.ProfileProgress
 import com.example.idlealchemist.data.TrailProgressViewModel
 import com.example.idlealchemist.ui.LocalProfileRepository
@@ -36,6 +39,9 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+
+/** Where the account's username stands, checked once the save has loaded. */
+private enum class UsernameStatus { Loading, Loaded, Missing, Failed, Skipped }
 
 /** Longest the game waits between cloud saves while the player keeps playing. */
 private const val AutosaveIntervalMillis = 5_000L
@@ -93,6 +99,8 @@ fun CloudSaveGate(
     val profiles = LocalProfileRepository.current
     val trail: TrailProgressViewModel = viewModel { TrailProgressViewModel() }
     val saves = remember { CloudSaveRepository(Supabase.client) }
+    val leaderboard = remember { LeaderboardRepository(Supabase.client) }
+    val playerAccounts = remember { PlayerAccountRepository(Supabase.client) }
     val scope = rememberCoroutineScope()
 
     // Already loaded for this player (e.g. the screen rotated): don't reload over newer progress.
@@ -101,6 +109,34 @@ fun CloudSaveGate(
     var loadAttempt by remember(userId) { mutableIntStateOf(0) }
     var saveError by remember(userId) { mutableStateOf<String?>(null) }
     var signingOut by remember(userId) { mutableStateOf(false) }
+    // Set as soon as sign-out starts, so autosave never writes the cleared state to this account.
+    var autosavePaused by remember(userId) { mutableStateOf(false) }
+    // Unique username and leaderboard privacy (null until chosen).
+    var playerAccount by remember(userId) { mutableStateOf<PlayerAccount?>(null) }
+    var usernameStatus by remember(userId) { mutableStateOf(UsernameStatus.Loading) }
+    var usernameError by remember(userId) { mutableStateOf<String?>(null) }
+    var usernameAttempt by remember(userId) { mutableIntStateOf(0) }
+
+    LaunchedEffect(userId, ready, usernameAttempt) {
+        if (!ready || usernameStatus == UsernameStatus.Loaded) return@LaunchedEffect
+        usernameStatus = UsernameStatus.Loading
+        try {
+            playerAccount = playerAccounts.load(userId)
+            usernameStatus = if (playerAccount == null) UsernameStatus.Missing else UsernameStatus.Loaded
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            usernameError = friendlyAccountMessage(e)
+            usernameStatus = UsernameStatus.Failed
+        }
+    }
+
+    // Join (or refresh) the leaderboard as soon as the account has a username,
+    // not only after the next change. The server fills in the name and privacy.
+    LaunchedEffect(userId, ready, playerAccount?.username) {
+        if (!ready || playerAccount == null) return@LaunchedEffect
+        publishToLeaderboard(leaderboard, userId, snapshotOf(profiles.profiles.value, trail.progress.value), trail.progressionStages)
+    }
 
     LaunchedEffect(userId, loadAttempt) {
         if (ready) return@LaunchedEffect
@@ -125,8 +161,10 @@ fun CloudSaveGate(
             .drop(1) // the state that was just loaded is already saved
             .conflate() // while a save is in flight, keep only the newest state
             .collect { save ->
+                if (autosavePaused) return@collect
                 saveError = try {
                     saves.save(userId, save)
+                    if (playerAccount != null) publishToLeaderboard(leaderboard, userId, save, trail.progressionStages)
                     null
                 } catch (e: CancellationException) {
                     throw e
@@ -140,20 +178,25 @@ fun CloudSaveGate(
     val signOut: () -> Unit = {
         if (!signingOut) {
             signingOut = true
+            autosavePaused = true
             scope.launch {
                 try {
                     if (ready) {
                         // Best effort: save the very latest progress before leaving.
-                        runCatching {
-                            saves.save(userId, snapshotOf(profiles.profiles.value, trail.progress.value))
-                        }
+                        val latest = snapshotOf(profiles.profiles.value, trail.progress.value)
+                        runCatching { saves.save(userId, latest) }
+                        if (playerAccount != null) publishToLeaderboard(leaderboard, userId, latest, trail.progressionStages)
                     }
+                    cloud.accounts.signOut()
+                    // Only clear this account's progress once it is signed out, so nothing can save
+                    // the empty state over its cloud save or leaderboard row.
                     trail.restoreProgress(emptyMap())
                     trail.loadedAccountId = null
-                    cloud.accounts.signOut()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
+                    // Still signed in: keep the progress and carry on saving.
+                    autosavePaused = false
                     saveError = friendlyAuthMessage(e)
                 } finally {
                     signingOut = false
@@ -163,13 +206,75 @@ fun CloudSaveGate(
     }
 
     when {
-        ready -> content(signOut, saveError)
+        ready -> when (usernameStatus) {
+            UsernameStatus.Loading -> CenteredMessage("Loading your account…", showSpinner = true)
+            UsernameStatus.Missing -> ChooseUsernameScreen(
+                accounts = playerAccounts,
+                userId = userId,
+                onClaimed = { claimed ->
+                    playerAccount = claimed
+                    usernameStatus = UsernameStatus.Loaded
+                },
+                onSignOut = signOut,
+            )
+            UsernameStatus.Failed -> CenteredMessage(
+                message = usernameError.orEmpty(),
+                primaryAction = "Try again" to { usernameAttempt++ },
+                // The game still works without a username; only the leaderboard needs one.
+                secondaryAction = "Skip for now" to { usernameStatus = UsernameStatus.Skipped },
+            )
+            UsernameStatus.Loaded, UsernameStatus.Skipped -> {
+                val account = playerAccount
+                val access = account?.let {
+                    LeaderboardAccess(
+                        repository = leaderboard,
+                        account = it,
+                        onSetVisible = { visible ->
+                            val before = playerAccount
+                            playerAccount = before?.copy(leaderboardVisible = visible)
+                            scope.launch {
+                                try {
+                                    playerAccounts.setLeaderboardVisible(userId, visible)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Throwable) {
+                                    playerAccount = before // couldn't save the choice: show the real one
+                                    saveError = "Couldn't change your leaderboard privacy: ${friendlyAccountMessage(e)}"
+                                }
+                            }
+                        },
+                    )
+                }
+                CompositionLocalProvider(LocalLeaderboard provides access) {
+                    content(signOut, saveError)
+                }
+            }
+        }
         loadError != null -> CenteredMessage(
             message = loadError.orEmpty(),
             primaryAction = "Try again" to { loadAttempt++ },
             secondaryAction = "Sign out" to signOut,
         )
         else -> CenteredMessage("Loading your alchemists…", showSpinner = true)
+    }
+}
+
+/**
+ * Best effort: updates the account's public leaderboard row. A missing leaderboard table must not
+ * stop cloud saves, so failures are ignored here; the leaderboard tab reports them instead.
+ */
+private suspend fun publishToLeaderboard(
+    leaderboard: LeaderboardRepository,
+    userId: String,
+    save: SaveGame,
+    stages: List<TrailStage>,
+) {
+    val stats = leaderboardStatsOf(save.profiles, save.progress, stages) ?: return
+    try {
+        leaderboard.publish(userId, stats)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
     }
 }
 

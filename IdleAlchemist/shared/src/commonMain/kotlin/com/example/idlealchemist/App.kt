@@ -51,6 +51,7 @@ import com.example.idlealchemist.ui.screens.MessageDetailScreen
 import com.example.idlealchemist.ui.screens.MessagesScreen
 import com.example.idlealchemist.ui.screens.ShopScreen
 import com.example.idlealchemist.ui.LocalProfileRepository
+import com.example.idlealchemist.model.leaderboardStatsOf
 import com.example.idlealchemist.ui.ProfileRepositoryProvider
 import kotlin.collections.get
 
@@ -330,8 +331,16 @@ private fun GameContent(
                     val profileProgress =
                         allProgress[route.profile.id] ?: ProfileProgress()
 
+                    val accountProfiles by LocalProfileRepository.current.profiles.collectAsState()
+
                     AchievementsScreen(
                         state = profileProgress.achievementsGame(),
+                        // The whole account's numbers for the leaderboard tab.
+                        leaderboardStats = leaderboardStatsOf(
+                            accountProfiles,
+                            allProgress,
+                            trailProgress.progressionStages,
+                        ),
                         onDelete = { achievementId ->
                             trailProgress.deleteAchievement(
                                 route.profile.id,
