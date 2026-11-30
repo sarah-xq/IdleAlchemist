@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -72,6 +73,8 @@ import com.example.idlealchemist.model.AlchemistProfile
 import com.example.idlealchemist.model.LevelMap
 import com.example.idlealchemist.model.LevelProgress
 import com.example.idlealchemist.model.StageStatus
+import com.example.idlealchemist.model.earnedEssence
+import com.example.idlealchemist.model.isOpen
 import com.example.idlealchemist.model.TrailStage
 import com.example.idlealchemist.model.goalProgress
 import com.example.idlealchemist.ui.AlchemistProfileCard
@@ -129,9 +132,13 @@ fun CrucibleTrailScreen(
     onDismissStage: () -> Unit,
     onPlayStage: (TrailStage) -> Unit,
     onCreateAnother: () -> Unit,
+    /** Spendable Essence shown in the header; defaults to this map's completed rewards. */
+    essenceCount: Long? = null,
     modifier: Modifier = Modifier,
 ) {
     val stages = levelMap.levels
+    // Frostpine Heights reuses the forest art with a snowy palette: icy sky, frosted trees, snow.
+    val frosty = levelMap.id == FrostpineMapId
     var toastMessage by remember { mutableStateOf<String?>(null) }
     var isListView by remember { mutableStateOf(false) }
 
@@ -226,14 +233,14 @@ fun CrucibleTrailScreen(
                 }
             }
         } else {
-            // Visual 2D Forest Canvas Level Map Mode (Scrollable 2700dp height)
+            // Visual 2D Forest Canvas Level Map Mode: tall enough for every node on this map.
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(scrollState),
             ) {
                 val canvasWidth = maxWidth
-                val canvasHeight = 2700.dp
+                val canvasHeight = ((stages.maxOfOrNull { it.yPx } ?: 2450f) + 250f).dp
                 val canvasWidthPx = with(density) { canvasWidth.toPx() }
                 val canvasHeightPx = with(density) { canvasHeight.toPx() }
 
@@ -243,13 +250,23 @@ fun CrucibleTrailScreen(
                         .height(canvasHeight)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFF07040E),
-                                    Color(0xFF0E091B),
-                                    Color(0xFF130C24),
-                                    Color(0xFF18102E),
-                                    Color(0xFF0E091B),
-                                ),
+                                colors = if (frosty) {
+                                    listOf(
+                                        Color(0xFF050A14),
+                                        Color(0xFF0A1424),
+                                        Color(0xFF102036),
+                                        Color(0xFF142A44),
+                                        Color(0xFF0A1424),
+                                    )
+                                } else {
+                                    listOf(
+                                        Color(0xFF07040E),
+                                        Color(0xFF0E091B),
+                                        Color(0xFF130C24),
+                                        Color(0xFF18102E),
+                                        Color(0xFF0E091B),
+                                    )
+                                },
                             ),
                         ),
                 ) {
@@ -257,9 +274,11 @@ fun CrucibleTrailScreen(
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         // Pine Tree Silhouettes (Left and Right edges)
                         val random = Random(42)
-                        for (i in 0 until 36) {
+                        // About one tree every 75dp of map, alternating sides.
+                        val treeCount = (canvasHeight.value / 75f).toInt().coerceAtLeast(36)
+                        for (i in 0 until treeCount) {
                             val isLeft = i % 2 == 0
-                            val treeY = (i / 36f) * canvasHeightPx + random.nextFloat() * 60f - 30f
+                            val treeY = (i / treeCount.toFloat()) * canvasHeightPx + random.nextFloat() * 60f - 30f
                             val treeX = if (isLeft) {
                                 (random.nextFloat() * 0.18f) * canvasWidthPx
                             } else {
@@ -268,7 +287,12 @@ fun CrucibleTrailScreen(
                             val scale = 0.75f + random.nextFloat() * 0.75f
                             val treeWidth = 120f * scale
                             val treeHeight = 190f * scale
-                            val fill = if (i % 3 == 0) Color(0xFF090512) else Color(0xFF120B24)
+                            val fill = when {
+                                frosty && i % 3 == 0 -> Color(0xFF0B1B2E)
+                                frosty -> Color(0xFF1A3350)
+                                i % 3 == 0 -> Color(0xFF090512)
+                                else -> Color(0xFF120B24)
+                            }
 
                             val treePath = Path().apply {
                                 moveTo(treeX, treeY)
@@ -285,14 +309,29 @@ fun CrucibleTrailScreen(
                                 close()
                             }
                             drawPath(path = treePath, color = fill, alpha = 0.5f)
+                            if (frosty) {
+                                // Snow cap on the top tier.
+                                val capPath = Path().apply {
+                                    moveTo(treeX, treeY)
+                                    lineTo(treeX - treeWidth * 0.28f, treeY + treeHeight * 0.2f)
+                                    lineTo(treeX + treeWidth * 0.28f, treeY + treeHeight * 0.2f)
+                                    close()
+                                }
+                                drawPath(path = capPath, color = Color(0xFFDDEEFF), alpha = 0.35f)
+                            }
                         }
 
                         // Floating Spores / Fireflies
-                        for (i in 0 until 40) {
+                        for (i in 0 until (canvasHeight.value / 68f).toInt().coerceAtLeast(40)) {
                             val sporeX = random.nextFloat() * canvasWidthPx
                             val sporeY = random.nextFloat() * canvasHeightPx
                             val radius = 3f + random.nextFloat() * 4f
-                            val color = if (i % 2 == 0) ColorAetherCyan else ColorWitchHazel
+                            val color = when {
+                                frosty && i % 2 == 0 -> Color(0xFFEAF4FF) // snowflakes
+                                frosty -> ColorAetherCyan
+                                i % 2 == 0 -> ColorAetherCyan
+                                else -> ColorWitchHazel
+                            }
 
                             drawCircle(
                                 color = color.copy(alpha = 0.25f),
@@ -380,7 +419,11 @@ fun CrucibleTrailScreen(
                                     shape = RoundedCornerShape(4.dp),
                                     border = BorderStroke(1.dp, ColorAetherCyan),
                                     shadowElevation = 6.dp,
-                                    modifier = Modifier.offset(y = (-44).dp),
+                                    // The node box is only 72dp wide; let the marker measure wider
+                                    // than its parent so the text never wraps under the node.
+                                    modifier = Modifier
+                                        .offset(y = (-44).dp)
+                                        .wrapContentSize(unbounded = true),
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -398,6 +441,8 @@ fun CrucibleTrailScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = ColorAetherCyan,
                                             letterSpacing = 0.5.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
                                         )
                                     }
                                 }
@@ -518,7 +563,14 @@ fun CrucibleTrailScreen(
         // Layer 4: Fixed Top HUD Header
         TopFixedHUDHeader(
             worldName = levelMap.worldName,
-            essenceCount = levels.values.sumOf { it.game.points.toLong() },
+            subtitle = if (levelMap.isOpen(levels)) {
+                levelMap.subtitle
+            } else {
+                "Locked · Defeat stage ${levelMap.unlockAfterStage} to enter"
+            },
+            // Essence comes from completed stages' rewards; Sparks stay inside each stage.
+            essenceCount = essenceCount ?: earnedEssence(stages, levels),
+            levels = levels,
             isListView = isListView,
             availableMaps = availableMaps,
             currentMapId = levelMap.id,
@@ -626,7 +678,9 @@ fun CrucibleTrailScreen(
 @Composable
 private fun TopFixedHUDHeader(
     worldName: String,
+    subtitle: String,
     essenceCount: Long,
+    levels: Map<Int, LevelProgress>,
     isListView: Boolean,
     availableMaps: List<LevelMap>,
     currentMapId: Int,
@@ -659,7 +713,7 @@ private fun TopFixedHUDHeader(
                         letterSpacing = 1.sp,
                     )
                     Text(
-                        text = "Ascend the Arcane Canopy · 10 Arcane Trials",
+                        text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
                         color = ColorDustyAsh,
                     )
@@ -725,7 +779,7 @@ private fun TopFixedHUDHeader(
                             onClick = { onSelectMap(map.id) },
                             label = {
                                 Text(
-                                    text = if (map.id == 999) "Debug" else "Pinewoods",
+                                    text = if (map.isOpen(levels)) map.shortName else "${map.shortName} · Locked",
                                     fontSize = 10.sp,
                                 )
                             },
@@ -1058,9 +1112,10 @@ private fun TomeLevelDetailsModal(
                             status == StageStatus.LOCKED && previousStage != null ->
                                 "Locked. Complete Trial ${previousStage.roman}: ${previousStage.title} to unlock."
                             started ->
-                                goalProgressLabel(stage.goal, progress.goalProgress(stage.goal)) +
-                                        " · ${progress.game.points} essence saved"
-                            else -> "Not started. Essence begins at 0 in this trial."
+                                stage.goals.joinToString(" · ") { goal ->
+                                    goalProgressLabel(goal, progress.goalProgress(goal))
+                                } + " · ${progress.game.points} sparks saved"
+                            else -> "Not started. Sparks start fresh in this trial."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (status == StageStatus.LOCKED) ColorDragonEmber else ColorAetherCyan,

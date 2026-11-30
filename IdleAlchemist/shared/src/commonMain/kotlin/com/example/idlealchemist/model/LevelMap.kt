@@ -11,9 +11,27 @@ package com.example.idlealchemist.model
  * @property levels Ordered list of all levels in this map. Used to load levels into the world map.
  *                  Users can interact with individual levels but cannot modify the level order or
  *                  access locked levels.
+ * @property shortName Name on the map picker button.
+ * @property subtitle Line under the world name.
+ * @property unlockAfterStage Stage (on another map) that must be completed before this map's
+ *                            first stage opens; null when the map is open from the start.
  */
 data class LevelMap(
     val id: Int,
     val worldName: String,
     val levels: List<TrailStage>,
+    val shortName: String = worldName,
+    val subtitle: String = "${levels.size} Arcane Trials",
+    val unlockAfterStage: Int? = null,
 )
+
+/** Internal ID of the debug map, whose stages don't count toward Essence. */
+const val DebugMapId = 999
+
+/** Whether the player can reach this map yet. */
+fun LevelMap.isOpen(levels: Map<Int, LevelProgress>): Boolean =
+    unlockAfterStage == null || levels[unlockAfterStage]?.completed == true
+
+/** Status of every stage on this map, honouring [LevelMap.unlockAfterStage]. */
+fun LevelMap.statuses(levels: Map<Int, LevelProgress>): Map<Int, StageStatus> =
+    stageStatuses(this.levels, levels, firstStageUnlocked = isOpen(levels))

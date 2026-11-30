@@ -13,6 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import com.example.idlealchemist.model.LeaderboardStats
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,13 +44,19 @@ import com.example.idlealchemist.util.sortAchievements
  *
  * Stateful only for the screen's own UI state (search text, sort, which card is open, which delete
  * is awaiting confirmation); the game data comes in as [state].
+ *
+ * A second tab shows the global leaderboard (see [LeaderboardPanel]).
+ *
+ * @param leaderboardStats The account's own leaderboard numbers, shown at the top of that tab.
  */
 @Composable
 fun AchievementsScreen(
     state: GameState,
     onDelete: (achievementId: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    leaderboardStats: LeaderboardStats? = null,
 ) {
+    var tab by rememberSaveable { mutableStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     var sortIndex by rememberSaveable { mutableStateOf(0) }
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -68,37 +77,49 @@ fun AchievementsScreen(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            ScreenHeader("ACHIEVEMENTS", "${all.count { it.owned }} / ${all.size} owned")
-
-            AchievementFilterBar(
-                query = query,
-                onQueryChange = { query = it },
-                sort = AchievementSort.entries[sortIndex],
-                onSortChange = { sortIndex = it.ordinal }
+            ScreenHeader(
+                title = if (tab == 0) "ACHIEVEMENTS" else "LEADERBOARD",
+                subtitle = if (tab == 0) "${all.count { it.owned }} / ${all.size} owned" else "Top alchemists from every account",
             )
 
-            if (visible.isEmpty()) {
-                Text(
-                    "No achievements match \"$query\".",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ClickerTheme.colors.vellum,
-                    modifier = Modifier.padding(8.dp)
-                )
+            TabRow(selectedTabIndex = tab) {
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Achievements") })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Leaderboard") })
             }
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(visible, key = { it.achievement.id }) { status ->
-                    AchievementCard(
-                        status = status,
-                        expanded = expandedId == status.achievement.id,
-                        onToggle = {
-                            expandedId = if (expandedId == status.achievement.id) null else status.achievement.id
-                        },
-                        onDelete = { pendingDeleteId = status.achievement.id }
+            if (tab == 1) {
+                LeaderboardPanel(yourStats = leaderboardStats, modifier = Modifier.weight(1f))
+            } else {
+                AchievementFilterBar(
+                    query = query,
+                    onQueryChange = { query = it },
+                    sort = AchievementSort.entries[sortIndex],
+                    onSortChange = { sortIndex = it.ordinal }
+                )
+
+                if (visible.isEmpty()) {
+                    Text(
+                        "No achievements match \"$query\".",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ClickerTheme.colors.vellum,
+                        modifier = Modifier.padding(8.dp)
                     )
+                }
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(visible, key = { it.achievement.id }) { status ->
+                        AchievementCard(
+                            status = status,
+                            expanded = expandedId == status.achievement.id,
+                            onToggle = {
+                                expandedId = if (expandedId == status.achievement.id) null else status.achievement.id
+                            },
+                            onDelete = { pendingDeleteId = status.achievement.id }
+                        )
+                    }
                 }
             }
         }

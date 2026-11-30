@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +32,14 @@ import idlealchemist.shared.generated.resources.icon_stir
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.lazy.items
 import idlealchemist.shared.generated.resources.icon_apprentice
+import idlealchemist.shared.generated.resources.cauldron
+import idlealchemist.shared.generated.resources.icon_potion
+import idlealchemist.shared.generated.resources.nav_grimoire
+import com.example.idlealchemist.model.AlembicSparksPerSecond
+import com.example.idlealchemist.model.BellowsPercentPerLevel
+import com.example.idlealchemist.model.StageUpgrade
+import com.example.idlealchemist.model.StageUpgrades
+import com.example.idlealchemist.model.isUnlocked
 
 data class Upgrade(
     val id: Int,
@@ -55,9 +62,9 @@ fun upgrade(
        id = 0,
         icon = Res.drawable.icon_stir,
         name = "Stronger Grip",
-        description = "+ ${state.clickPower} per tap",
+        description = stirDescription(state),
         level = state.clickPower - 1,
-        cost = state.extraClickCost,
+        cost = state.stirPrice,
         actionLevel = "Tap",
         onClick = onBuyExtraClick
     ),
@@ -65,9 +72,9 @@ fun upgrade(
         id = 1,
         icon = Res.drawable.icon_apprentice,
         name = "Apprentice",
-        description = "+ ${state.apprenticeCount} per second",
+        description = apprenticeDescription(state),
         level = state.apprenticeCount,
-        cost = state.autoCost,
+        cost = state.apprenticePrice,
         actionLevel = "Recruit",
         onClick = onBuyApprentice
     ),
@@ -77,11 +84,54 @@ fun upgrade(
         name = "Extra Hand",
         description = "x${state.extraHandCount} per tap",
         level = state.extraHandCount - 1,
-        cost = state.extraHandCost,
+        cost = state.extraHandPrice,
         actionLevel = "Hire",
         onClick = onBuyExtraHand
     )
 )
+
+/**
+ * Upgrades that later stages unlock (Alembic from stage 11, Ember Bellows from 21,
+ * Transmutation Circle from 35). Only the ones this stage has unlocked are listed.
+ */
+fun stageUpgrades(state: GameState, onBuy: (upgradeId: String) -> Unit): List<Upgrade> =
+    StageUpgrades.all.filter { state.isUnlocked(it) }.map { upgrade ->
+        val level = state.levelOf(upgrade)
+        Upgrade(
+            id = 3 + StageUpgrades.all.indexOf(upgrade),
+            icon = when (upgrade) {
+                StageUpgrades.Alembic -> Res.drawable.icon_potion
+                StageUpgrades.EmberBellows -> Res.drawable.cauldron
+                else -> Res.drawable.nav_grimoire
+            },
+            name = upgrade.name,
+            description = when (upgrade) {
+                StageUpgrades.Alembic -> "+ ${level * AlembicSparksPerSecond} per second"
+                StageUpgrades.EmberBellows -> "+ ${level * BellowsPercentPerLevel}% all sparks"
+                else -> "Taps add ${level}s of brewing"
+            },
+            level = level,
+            cost = state.priceOf(upgrade),
+            actionLevel = when (upgrade) {
+                StageUpgrades.Alembic -> "Build"
+                StageUpgrades.EmberBellows -> "Fan"
+                else -> "Draw"
+            },
+            onClick = { onBuy(upgrade.id) },
+        )
+    }
+
+/** The next upgrade this stage hasn't unlocked yet, if it is on the trail at all. */
+private fun nextLockedUpgrade(state: GameState): StageUpgrade? =
+    if (state.stageNumber <= 0) null else StageUpgrades.all.firstOrNull { !state.isUnlocked(it) }
+
+/** Sparks per tap from Stronger Grip, including the Stronger Hands Essence bonus. */
+private fun stirDescription(state: GameState): String =
+    "+ ${state.clickPower + state.bonusClickPower} per tap"
+
+/** Sparks per second from apprentices, including the Swift Apprentices Essence bonus. */
+private fun apprenticeDescription(state: GameState): String =
+    "+ ${state.apprenticeCount * (1 + state.bonusApprenticePower)} per second"
 
 /**
  * Main page for the Clicker Game. Stateless: the game lives in GameRepository, this page only
@@ -97,10 +147,19 @@ fun ClickerPage(
     onBuyExtraClick: () -> Unit,
     onBuyApprentice: () -> Unit,
     onBuyExtraHand: () -> Unit,
+    apprenticesAllowed: Boolean = true,
+    /** False when the caller shows achievement notices somewhere else (e.g. a stage's objective card). */
+    showUnlockBanner: Boolean = true,
+    /** Buys an upgrade unlocked by later stages, by its [StageUpgrades] ID. */
+    onBuyStageUpgrade: (upgradeId: String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
 
+    // Stages with the "no apprentices" restriction hide the Apprentice upgrade (id 1).
     val upgrades = upgrade(state, onBuyExtraClick, onBuyApprentice, onBuyExtraHand)
+        .filter { apprenticesAllowed || it.id != 1 } +
+        stageUpgrades(state, onBuyStageUpgrade)
+    val nextLocked = nextLockedUpgrade(state)
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -111,21 +170,33 @@ fun ClickerPage(
         ) {
             DisplayCurrentPoints(state.points, state.autoGain)
 
-            state.unlockNotice?.let { UnlockBanner(it, Modifier.padding(top = 6.dp)) }
-            if (state.activePotions.isNotEmpty()) ActivePotionsRow(state.activePotions)
-
-            ClickArea(clickPower = state.clickGain, onClick = onTap)
+            // The cauldron area has a fixed height; unlock banners and active potions float over
+            // its top edge instead of taking space from it, so the cauldron never changes size.
+            Box(Modifier.fillMaxWidth()) {
+                ClickArea(clickPower = state.clickGain, onClick = onTap)
+                Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                    state.unlockNotice?.takeIf { showUnlockBanner }?.let {
+                        UnlockBanner(it, Modifier.padding(top = 6.dp))
+                    }
+                    if (state.activePotions.isNotEmpty()) ActivePotionsRow(state.activePotions)
+                }
+            }
 
             Text(
                 text = "UPGRADES",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = ClickerTheme.colors.vellum,
-                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                modifier = Modifier.padding(start = 4.dp, bottom = if (nextLocked == null) 8.dp else 2.dp)
             )
-            LazyColumn(
-                modifier = Modifier
-                    .heightIn(max = 200.dp)
-            ) {
+            if (nextLocked != null) {
+                Text(
+                    text = "New upgrade at stage ${nextLocked.unlockStage}: ${nextLocked.name}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ClickerTheme.colors.vellum.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                )
+            }
+            LazyColumn(modifier = Modifier.weight(1f)) {
                 items(upgrades, key = { it.id }) { upgrade ->
                     UpgradeCard(
                         icon = painterResource(upgrade.icon),

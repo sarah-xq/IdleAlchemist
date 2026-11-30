@@ -9,7 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.idlealchemist.data.TrailProgressViewModel
 import com.example.idlealchemist.model.AlchemistProfile
-import com.example.idlealchemist.model.stageStatuses
+import com.example.idlealchemist.model.ProfileProgress
+import com.example.idlealchemist.model.availableEssence
+import com.example.idlealchemist.model.statuses
 
 /**
  * Owns the active Level Map and selected level for the Crucible Trail screen.
@@ -38,8 +40,10 @@ fun CrucibleTrailRoute(
 
     val allProgress by trailProgress.progress.collectAsState()
     val levels = allProgress[profile.id]?.levels.orEmpty()
-    val currentLevelMap = trailProgress.currentLevelMap
     val availableMaps = trailProgress.availableMaps
+    // Observe the selected map ID so picking a map redraws the trail straight away.
+    val currentMapId by trailProgress.currentMapId.collectAsState()
+    val currentLevelMap = availableMaps.firstOrNull { it.id == currentMapId } ?: availableMaps.first()
 
     val selectedStage = currentLevelMap.levels.firstOrNull { stage ->
         stage.number == selectedStageNumber
@@ -53,7 +57,9 @@ fun CrucibleTrailRoute(
             trailProgress.selectMap(mapId)
         },
         levels = levels,
-        statuses = stageStatuses(currentLevelMap.levels, levels),
+        statuses = currentLevelMap.statuses(levels),
+        // Spendable Essence across every map, matching the shop.
+        essenceCount = (allProgress[profile.id] ?: ProfileProgress()).availableEssence(trailProgress.progressionStages),
         selectedStage = selectedStage,
         onStageSelected = { stage ->
             selectedStageNumber = stage.number

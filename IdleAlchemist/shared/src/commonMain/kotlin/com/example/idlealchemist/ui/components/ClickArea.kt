@@ -6,9 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +40,7 @@ import idlealchemist.shared.generated.resources.cauldron
  * @param image What to tap. Defaults to the cauldron; later this can be the user's own image.
  */
 @Composable
-fun ColumnScope.ClickArea(
+fun ClickArea(
     modifier: Modifier = Modifier,
     clickPower: Int,
     onClick: () -> Unit,
@@ -55,14 +55,14 @@ fun ColumnScope.ClickArea(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .weight(1f),
+            .height(CauldronAreaHeight),
         contentAlignment = Alignment.Center
     ) {
         Image(
             painter = image,
             contentDescription = "Tap to brew",
             modifier = Modifier
-                .size(220.dp)
+                .requiredSize(CauldronSize)
                 .scale(scale)
                 .clickable(interactionSource = interaction, indication = null) {
                     onClick()
@@ -82,3 +82,9 @@ fun ColumnScope.ClickArea(
         )
     }
 }
+
+/** The cauldron is always this size, whatever banners or potions are showing. */
+private val CauldronSize = 220.dp
+
+/** Fixed height of the tap area: the cauldron plus room for the "Click to Brew!" caption. */
+private val CauldronAreaHeight = 250.dp

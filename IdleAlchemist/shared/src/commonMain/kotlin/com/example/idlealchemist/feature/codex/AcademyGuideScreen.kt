@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.example.idlealchemist.platform.platformDetails
 
 /**
  * Describes one entry in an informational section.
@@ -71,10 +72,10 @@ private val AcademySections = listOf(
                 title = "2. Explore the Crucible Trail",
                 description = "Select a numbered stage to inspect its " +
                         "objective and reward, then play it. Each stage is " +
-                        "its own clicker game: essence and upgrades start " +
+                        "its own clicker game: sparks and upgrades start " +
                         "at zero, and completing the objective unlocks the " +
-                        "next stage. Return to any unlocked stage to carry " +
-                        "on where you left it.",
+                        "next stage and earns its Essence reward. Return to " +
+                        "any unlocked stage to carry on where you left it.",
             ),
             CodexEntry(
                 title = "3. Build your Grimoire",
@@ -98,20 +99,20 @@ private val AcademySections = listOf(
                 "Current trail objectives remain the values shown on each stage.",
         entries = listOf(
             CodexEntry(
-                title = "Essence from tapping",
-                formula = "E = N × P",
-                description = "N is the number of taps. P is the essence " +
-                        "produced per tap. For example, 20 taps at 1 essence " +
-                        "per tap produce 20 essence.",
+                title = "Sparks from tapping",
+                formula = "S = N × P",
+                description = "N is the number of taps. P is the sparks " +
+                        "produced per tap. For example, 20 taps at 1 spark " +
+                        "per tap produce 20 sparks.",
             ),
             CodexEntry(
                 title = "Passive production",
-                formula = "E = R × T",
-                description = "R is the production rate in essence per " +
+                formula = "S = R × T",
+                description = "R is the production rate in sparks per " +
                         "second. T is elapsed time in seconds. A rate of " +
-                        "2 essence per second produces 60 essence in " +
-                        "30 seconds. New profiles currently begin at " +
-                        "0 essence per second.",
+                        "2 sparks per second produces 60 sparks in " +
+                        "30 seconds. Every stage begins at " +
+                        "0 sparks per second.",
             ),
             CodexEntry(
                 title = "Upgrade cost scaling",
@@ -119,7 +120,7 @@ private val AcademySections = listOf(
                 description = "C₀ is the starting cost, G is the growth " +
                         "multiplier, and k is the number of upgrades already " +
                         "purchased. With C₀ = 10, G = 1.15, and k = 3, " +
-                        "the next cost is 16 essence. The ceil operation " +
+                        "the next cost is 16 sparks. The ceil operation " +
                         "rounds upward to a whole number.",
             ),
         ),
@@ -225,7 +226,11 @@ fun AcademyCodexScreen(
                                 title = "Application version",
                                 description = appVersion,
                             ),
-                        ),
+                            // Part B (expect/actual): device details from each platform.
+                            CodexEntry(
+                                title = "Running on",
+                                description = platformDetails(),
+                            ),                        ),
                     ),
                 )
             }

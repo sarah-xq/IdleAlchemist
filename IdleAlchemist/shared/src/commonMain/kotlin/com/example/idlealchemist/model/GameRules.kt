@@ -27,17 +27,19 @@ fun GameState.afterTap(): GameState {
     )
 }
 
+// Purchases charge the discounted price (Essence "Cheaper Upgrades"); the base cost still grows
+// by the original formulas.
 fun GameState.afterBuyExtraClick(): GameState =
-    if (points < extraClickCost) this else copy(
-        points = points - extraClickCost,
+    if (points < stirPrice) this else copy(
+        points = points - stirPrice,
         extraClickCost = extraClickCost + (extraClickCost * GrowthFactorExtra).roundToInt(),
         clickPower = clickPower + 1,
         stats = stats.copy(extraClicksBought = stats.extraClicksBought + 1)
     )
 
 fun GameState.afterBuyApprentice(): GameState =
-    if (points < autoCost) this else copy(
-        points = points - autoCost,
+    if (points < apprenticePrice) this else copy(
+        points = points - apprenticePrice,
         autoCost = autoCost + (autoCost * GrowthFactorAuto).roundToInt(),
         apprenticeCount = apprenticeCount + 1,
         stats = stats.copy(apprenticesHired = stats.apprenticesHired + 1)
@@ -81,9 +83,30 @@ fun GameState.afterDeleteAchievement(id: String): GameState {
     )
 }
 
+/**
+ * Buys one stage-unlocked upgrade (Alembic, Ember Bellows, Transmutation Circle).
+ * Ignored before the upgrade's unlock stage or without enough sparks.
+ */
+fun GameState.afterBuyStageUpgrade(upgrade: StageUpgrade): GameState {
+    val price = priceOf(upgrade)
+    if (!isUnlocked(upgrade) || points < price) return this
+    val paid = copy(points = points - price)
+    fun grown(cost: Int) = cost + (cost * upgrade.growth).roundToInt()
+    return when (upgrade) {
+        StageUpgrades.Alembic -> paid.copy(
+            alembicCount = alembicCount + 1,
+            alembicCost = grown(alembicCost),
+            stats = stats.copy(alembicsBuilt = stats.alembicsBuilt + 1),
+        )
+        StageUpgrades.EmberBellows -> paid.copy(bellowsLevel = bellowsLevel + 1, bellowsCost = grown(bellowsCost))
+        StageUpgrades.TransmutationCircle -> paid.copy(circleLevel = circleLevel + 1, circleCost = grown(circleCost))
+        else -> this
+    }
+}
+
 fun GameState.afterBuyExtraHand(): GameState =
-    if (points < extraClickCost) this else copy(
-        points = points - extraHandCost,
+    if (points < extraHandPrice) this else copy(
+        points = points - extraHandPrice,
         extraHandCost = extraHandCost + (extraHandCost * GrowthFactorExtraHand).roundToInt(),
         extraHandCount = extraHandCount + 1
     )

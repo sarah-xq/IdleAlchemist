@@ -33,6 +33,13 @@ interface ProfileRepository {
      * @param profileId Stable identifier of the profile to remove.
      */
     fun removeProfile(profileId: String)
+
+    /**
+     * Replaces the whole collection, e.g. with an account's cloud save after signing in.
+     *
+     * @param profiles Profiles to publish; IDs must be unique.
+     */
+    fun replaceAll(profiles: List<AlchemistProfile>)
 }
 
 /**
@@ -99,6 +106,13 @@ class SessionProfileRepository(
         mutableProfiles.value = mutableProfiles.value.filterNot { profile ->
             profile.id == profileId
         }
+    }
+
+    override fun replaceAll(profiles: List<AlchemistProfile>) {
+        require(profiles.map { profile -> profile.id }.distinct().size == profiles.size) {
+            "Profile IDs must be unique."
+        }
+        mutableProfiles.value = profiles.toList()
     }
 
     /**

@@ -1,5 +1,8 @@
 package com.example.idlealchemist.model
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
 /**
  * Everything saved for one alchemist on the trail.
  *
@@ -7,12 +10,25 @@ package com.example.idlealchemist.model
  * @property achievements Achievements earned across every stage.
  * @property lastStage Stage most recently played, which shop potions boost.
  * Null until the first stage is played.
+ * @property perks Essence upgrades owned, as levels keyed by perk ID (see [EssencePerks]).
+ * @property essenceSpent Essence already spent on [perks].
  */
+@Serializable
 data class ProfileProgress(
     val levels: Map<Int, LevelProgress> = emptyMap(),
     val achievements: ProfileAchievements = ProfileAchievements(),
     val lastStage: Int? = null,
+    val perks: Map<String, Int> = emptyMap(),
+    val essenceSpent: Long = 0,
 )
+
+/**
+ * Essence the alchemist can still spend on a level map: rewards earned minus what's been spent.
+ *
+ * @param stages Stages of the level map whose rewards count.
+ */
+fun ProfileProgress.availableEssence(stages: List<TrailStage>): Long =
+    (earnedEssence(stages, levels) - essenceSpent).coerceAtLeast(0)
 
 /**
  * Achievements belong to the alchemist, not to one stage. Their progress is
@@ -23,10 +39,11 @@ data class ProfileProgress(
  * @property baselines Counter value at the moment an achievement was deleted.
  * @property notice "Achievement unlocked" message still being shown.
  */
+@Serializable
 data class ProfileAchievements(
     val owned: Set<String> = emptySet(),
     val baselines: Map<String, Int> = emptyMap(),
-    val notice: UnlockNotice? = null,
+    @Transient val notice: UnlockNotice? = null,
 )
 
 /** Every stage's counters added together. */
@@ -38,6 +55,7 @@ fun ProfileProgress.totalStats(): GameStats =
             apprenticesHired = total.apprenticesHired + stats.apprenticesHired,
             extraClicksBought = total.extraClicksBought + stats.extraClicksBought,
             potionsUsed = total.potionsUsed + stats.potionsUsed,
+            alembicsBuilt = total.alembicsBuilt + stats.alembicsBuilt,
         )
     }
 

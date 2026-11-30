@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.example.idlealchemist.model.ContactMessage
 import com.example.idlealchemist.model.LevelMap
 import com.example.idlealchemist.model.ProfileProgress
+import com.example.idlealchemist.model.TrailStage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -30,6 +31,19 @@ class TrailProgressViewModel : ViewModel() {
     /** Selects a level map by its internal ID. */
     fun selectMap(mapId: Int) = repository.selectMap(mapId)
 
+    /** Stages of every real map; Essence is counted across all of them. */
+    val progressionStages: List<TrailStage> get() = repository.progressionStages
+
+    /** Any map's stage by its number. */
+    fun stageByNumber(stageNumber: Int): TrailStage? = repository.stageByNumber(stageNumber)
+
+    /** The map holding [stageNumber]. */
+    fun mapContaining(stageNumber: Int): LevelMap? = repository.mapContaining(stageNumber)
+
+    /** Buys an upgrade unlocked by later stages. */
+    fun buyStageUpgrade(profileId: String, stageNumber: Int, upgradeId: String) =
+        repository.buyStageUpgrade(profileId, stageNumber, upgradeId)
+
     fun tap(profileId: String, stageNumber: Int) = repository.tap(profileId, stageNumber)
     fun buyExtraClick(profileId: String, stageNumber: Int) = repository.buyExtraClick(profileId, stageNumber)
     fun buyApprentice(profileId: String, stageNumber: Int) = repository.buyApprentice(profileId, stageNumber)
@@ -39,6 +53,11 @@ class TrailProgressViewModel : ViewModel() {
         repository.deleteAchievement(profileId, achievementId)
     fun shopStage(profileId: String): Int = repository.shopStage(profileId)
     fun removeProfile(profileId: String) = repository.removeProfile(profileId)
+
+    /** Account whose cloud save is loaded into this view model, so rotation doesn't reload it. */
+    var loadedAccountId: String? = null
+
+    fun restoreProgress(progress: Map<String, ProfileProgress>) = repository.restoreProgress(progress)
 
     private val _messages = MutableStateFlow<List<ContactMessage>>(emptyList())
     /** Every message sent from the Contact form, oldest first. */
@@ -57,4 +76,10 @@ class TrailProgressViewModel : ViewModel() {
     fun removeMessage(id: Int) = _messages.update { list -> list.filterNot { it.id == id } }
 
     fun buyExtraHand(profileId: String, stageNumber: Int) = repository.buyExtraHand(profileId, stageNumber)
+
+    /** Restarts a stage after running out of taps or time. */
+    fun retryStage(profileId: String, stageNumber: Int) = repository.retryStage(profileId, stageNumber)
+
+    /** Buys the next level of an Essence upgrade; false when the alchemist can't afford it. */
+    fun buyPerk(profileId: String, perkId: String): Boolean = repository.buyPerk(profileId, perkId)
 }

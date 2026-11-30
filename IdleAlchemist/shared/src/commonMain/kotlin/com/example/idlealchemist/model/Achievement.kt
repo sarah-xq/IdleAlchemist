@@ -18,7 +18,7 @@ sealed interface Requirement {
     }
 
     data class BrewEssence(override val target: Int) : Requirement {
-        override val unit: String = "essence brewed"
+        override val unit: String = "sparks brewed"
         override fun stat(stats: GameStats) = stats.brewed
     }
 
@@ -50,8 +50,8 @@ object Achievements {
     val all = listOf(
         Achievement("click_100", "Click 100 Times", "Click the cauldron 100 times", Requirement.ManualClicks(100)),
         Achievement("click_1000", "Click 1,000 Times", "Click the cauldron 1,000 times", Requirement.ManualClicks(1000)),
-        Achievement("brew_500", "Novice Brewer", "Brew 500 essence in total", Requirement.BrewEssence(500)),
-        Achievement("brew_5000", "Master Transmuter", "Brew 5,000 essence in total", Requirement.BrewEssence(5000)),
+        Achievement("brew_500", "Novice Brewer", "Brew 500 sparks in total", Requirement.BrewEssence(500)),
+        Achievement("brew_5000", "Master Transmuter", "Brew 5,000 sparks in total", Requirement.BrewEssence(5000)),
         Achievement("first_apprentice", "First Apprentice", "Hire your first apprentice", Requirement.HireApprentices(1)),
         Achievement("alchemist_guild", "Alchemist Guild", "Hire 5 apprentices", Requirement.HireApprentices(5)),
         Achievement("strong_fingers", "Strong Fingers", "Buy 5 Stronger Stir upgrades", Requirement.BuyExtraClicks(5)),
