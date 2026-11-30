@@ -1,8 +1,14 @@
+/*
+ * Main coding: William Domingue-Fraser, with help from Claude (AI) on Supabase accounts and the global leaderboard.
+ * AI-generated code: ~90% (part of the Supabase / global leaderboard AI level-up)
+ */
 package com.example.idlealchemist.cloud
 
 import com.example.idlealchemist.model.AlchemistProfile
 import com.example.idlealchemist.model.ProfileProgress
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -38,19 +44,34 @@ private data class PlayerSaveRow(
  */
 class CloudSaveRepository(private val client: SupabaseClient) {
 
-    /** Returns the account's save, or null if it has never saved. */
-    suspend fun load(userId: String): SaveGame? =
-        client.from(Table)
+    /**
+     * Returns the account's save, or null if it has never saved.
+     *
+     * @throws CloudSessionNotReadyException when there is no live session for [userId]. Without
+     * one, the table's security rules hide the row, and "hidden" would look exactly like "no save".
+     */
+    suspend fun load(userId: String): SaveGame? {
+        requireLiveSession(userId)
+        return client.from(Table)
             .select {
                 filter { eq("user_id", userId) }
             }
             .decodeSingleOrNull<PlayerSaveRow>()
             ?.save
+    }
 
     /** Creates or replaces the account's save. */
     suspend fun save(userId: String, save: SaveGame) {
+        requireLiveSession(userId)
         client.from(Table).upsert(PlayerSaveRow(userId, save)) {
             onConflict = "user_id"
+        }
+    }
+
+    private fun requireLiveSession(userId: String) {
+        val status = client.auth.sessionStatus.value
+        if (status !is SessionStatus.Authenticated || status.session.user?.id != userId) {
+            throw CloudSessionNotReadyException()
         }
     }
 
@@ -58,3 +79,6 @@ class CloudSaveRepository(private val client: SupabaseClient) {
         const val Table = "player_saves"
     }
 }
+
+/** The account's session isn't live yet (e.g. still reconnecting), so its save can't be trusted. */
+class CloudSessionNotReadyException : Exception("Still reconnecting to your account.")

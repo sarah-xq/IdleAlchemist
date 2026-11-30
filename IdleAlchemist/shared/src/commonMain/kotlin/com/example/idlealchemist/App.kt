@@ -172,7 +172,9 @@ private fun GameContent(
                         Text(title)
                     },
                     navigationIcon = {
-                        if (backStack.size > 1) {
+                        // The trail is the player's home screen: no Back button there, so it
+                        // never leads back to creating an alchemist (Create is in the nav bar).
+                        if (backStack.size > 1 && currentRoute !is AppRoute.CrucibleTrail) {
                             TextButton(
                                 onClick = {
                                     popDestination(backStack)
