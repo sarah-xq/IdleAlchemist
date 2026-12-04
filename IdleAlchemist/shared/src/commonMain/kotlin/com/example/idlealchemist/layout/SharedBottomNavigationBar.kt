@@ -15,86 +15,52 @@ import androidx.compose.ui.unit.dp
 import com.example.idlealchemist.navigation.AppRoute
 import idlealchemist.shared.generated.resources.Res
 import idlealchemist.shared.generated.resources.nav_achievements
-import idlealchemist.shared.generated.resources.nav_create
-import idlealchemist.shared.generated.resources.nav_grimoire
 import idlealchemist.shared.generated.resources.nav_shop
 import idlealchemist.shared.generated.resources.nav_trail
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** How faded a disabled destination's icon is (it has no alchemist to show yet). */
-private const val DisabledIconAlpha = 0.35f
-
 /**
- * Displays navigation for the game's main screens: four tabs, so every label fits on a phone.
+ * Displays navigation for the game's main screens: Trail, Achievements and Shop.
  *
- * Before the player has an alchemist, the first tab is Create (the trail, achievements and
- * shop have nothing to show yet). Afterwards it becomes Trail; more alchemists are created from
- * the Grimoire. Contact and the Academy Codex live in the top bar's ••• menu.
+ * Every account plays as one alchemist that is created automatically, so all three tabs are
+ * always available. Contact and the Academy Codex live in the top bar's ••• menu.
  *
  * @param currentRoute Destination currently displayed.
- * @param hasAlchemist Whether the player has an alchemist to show on the trail, achievements,
- * and shop.
- * @param onCreate Called when registration is selected.
  * @param onTrail Called when the trail is selected.
  * @param onAchievements Called when achievements are selected.
- * @param onShop Called when the potion shop is selected.
- * @param onGrimoire Called when the grimoire is selected.
+ * @param onShop Called when the shop is selected.
  * @param modifier Configuration applied to the navigation bar.
  */
 @Composable
 fun SharedBottomNavigationBar(
     currentRoute: AppRoute?,
-    hasAlchemist: Boolean,
-    onCreate: () -> Unit,
     onTrail: () -> Unit,
     onAchievements: () -> Unit,
     onShop: () -> Unit,
-    onGrimoire: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavigationBar(
         modifier = modifier.border(1.dp, MaterialTheme.colorScheme.outline),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        if (hasAlchemist) {
-            Destination(
-                selected = currentRoute is AppRoute.CrucibleTrail ||
-                        currentRoute is AppRoute.Stage,
-                icon = Res.drawable.nav_trail,
-                label = "Trail",
-                onClick = onTrail,
-            )
-        } else {
-            Destination(
-                selected = currentRoute is AppRoute.Onboarding,
-                icon = Res.drawable.nav_create,
-                label = "Create",
-                onClick = onCreate,
-            )
-        }
-
+        Destination(
+            selected = currentRoute is AppRoute.CrucibleTrail || currentRoute is AppRoute.Stage,
+            icon = Res.drawable.nav_trail,
+            label = "Trail",
+            onClick = onTrail,
+        )
         Destination(
             selected = currentRoute is AppRoute.Achievements,
-            enabled = hasAlchemist,
             icon = Res.drawable.nav_achievements,
             label = "Achievements",
             onClick = onAchievements,
         )
-
         Destination(
             selected = currentRoute is AppRoute.Shop,
-            enabled = hasAlchemist,
             icon = Res.drawable.nav_shop,
             label = "Shop",
             onClick = onShop,
-        )
-
-        Destination(
-            selected = currentRoute == AppRoute.Grimoire,
-            icon = Res.drawable.nav_grimoire,
-            label = "Grimoire",
-            onClick = onGrimoire,
         )
     }
 }
@@ -102,14 +68,12 @@ fun SharedBottomNavigationBar(
 /**
  * One navigation bar destination with a pixel-art icon.
  *
- * The icons are full-colour art in the game palette, so they are not tinted; a disabled
- * destination is shown faded instead.
+ * The icons are full-colour art in the game palette, so they are not tinted.
  *
  * @param selected Whether this destination is currently displayed.
  * @param icon Pixel-art icon; decorative, since the label names the destination.
  * @param label Destination name, always shown.
  * @param onClick Called when the destination is selected.
- * @param enabled Whether the destination can be opened.
  */
 @Composable
 private fun RowScope.Destination(
@@ -117,18 +81,15 @@ private fun RowScope.Destination(
     icon: DrawableResource,
     label: String,
     onClick: () -> Unit,
-    enabled: Boolean = true,
 ) {
     NavigationBarItem(
         selected = selected,
-        enabled = enabled,
         onClick = onClick,
         icon = {
             Image(
                 painter = painterResource(icon),
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                alpha = if (enabled) 1f else DisabledIconAlpha,
             )
         },
         label = {

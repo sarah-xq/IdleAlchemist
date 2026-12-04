@@ -17,3 +17,7 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+/androidApp/release/androidApp-release.apk
+/androidApp/release/baselineProfiles/0/androidApp-release.dm
+/androidApp/release/output-metadata.json
+/androidApp/release/baselineProfiles/1/androidApp-release.dm

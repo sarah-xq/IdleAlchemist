@@ -115,7 +115,6 @@ private val ColorDustyAsh = Color(0xFF8E929E)
  * @param onStageSelected Called when a stage node is selected.
  * @param onDismissStage Called when the Tome modal is closed.
  * @param onPlayStage Called when an unlocked stage is played.
- * @param onCreateAnother Called to return to profile registration.
  * @param modifier Layout modifier.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -131,7 +130,6 @@ fun CrucibleTrailScreen(
     onStageSelected: (TrailStage) -> Unit,
     onDismissStage: () -> Unit,
     onPlayStage: (TrailStage) -> Unit,
-    onCreateAnother: () -> Unit,
     /** Spendable Essence shown in the header; defaults to this map's completed rewards. */
     essenceCount: Long? = null,
     modifier: Modifier = Modifier,
@@ -217,18 +215,6 @@ fun CrucibleTrailScreen(
                                 }
                             },
                         )
-                    }
-
-                    item(key = "create-another") {
-                        OutlinedButton(
-                            onClick = onCreateAnother,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 16.dp, bottom = 32.dp),
-                            border = BorderStroke(1.dp, ColorForgedSteel),
-                        ) {
-                            Text("Create another alchemist", color = ColorAgedVellum)
-                        }
                     }
                 }
             }
@@ -644,7 +630,6 @@ fun CrucibleTrailScreen(
     onStageSelected: (TrailStage) -> Unit,
     onDismissStage: () -> Unit,
     onPlayStage: (TrailStage) -> Unit,
-    onCreateAnother: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val defaultLevelMap = remember(stages) {
@@ -666,7 +651,6 @@ fun CrucibleTrailScreen(
         onStageSelected = onStageSelected,
         onDismissStage = onDismissStage,
         onPlayStage = onPlayStage,
-        onCreateAnother = onCreateAnother,
         modifier = modifier,
     )
 }
