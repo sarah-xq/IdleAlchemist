@@ -63,10 +63,10 @@ private val AcademySections = listOf(
         title = "Workshop Guide",
         entries = listOf(
             CodexEntry(
-                title = "1. Create your alchemist",
-                description = "Enter an alias, elemental affinity, " +
-                        "motto or specialty, and an HTTPS avatar or sigil URL. " +
-                        "Each registration creates a separate profile.",
+                title = "1. Choose your username",
+                description = "Sign in and pick a unique username. Your " +
+                        "alchemist is created for you and carries that name " +
+                        "on the trail and the global leaderboard.",
             ),
             CodexEntry(
                 title = "2. Explore the Crucible Trail",
@@ -78,17 +78,10 @@ private val AcademySections = listOf(
                         "any unlocked stage to carry on where you left it.",
             ),
             CodexEntry(
-                title = "3. Build your Grimoire",
-                description = "View every alchemist created during the " +
-                        "session. Filter by affinity or tier, change the sort " +
-                        "order, and select a profile to inspect its details.",
-            ),
-            CodexEntry(
-                title = "4. Manage your collection",
-                description = "Creating another alchemist preserves " +
-                        "existing profiles. Removing an alchemist requires " +
-                        "confirmation and removes that profile from the " +
-                        "session collection.",
+                title = "3. Grow stronger",
+                description = "Spend the Essence you earn on permanent " +
+                        "upgrades in the Shop, unlock achievements, and " +
+                        "climb the global leaderboard.",
             ),
         ),
     ),

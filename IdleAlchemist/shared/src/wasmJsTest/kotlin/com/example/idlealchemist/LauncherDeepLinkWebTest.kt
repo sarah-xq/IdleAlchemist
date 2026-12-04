@@ -1,5 +1,6 @@
 package com.example.idlealchemist
 
+import com.example.idlealchemist.model.AlchemistProfile
 import com.example.idlealchemist.navigation.AppRoute
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -18,7 +19,16 @@ import kotlin.test.assertTrue
  */
 class LauncherDeepLinkWebTest {
 
-    private val resolver = RouterDeepLinkResolver()
+    // The game's home screen is the player's trail; the creation screen no longer exists.
+    private val alchemist = AlchemistProfile(
+        id = "test-alchemist",
+        alias = "Tester",
+        elementalAffinity = "Aether",
+        motto = "Testing",
+        avatarUrl = "https://avatar.invalid/initial.png",
+    )
+    private fun home(sendResult: Boolean = false) = AppRoute.CrucibleTrail(alchemist, sendResult)
+    private val resolver = RouterDeepLinkResolver { sendResult -> home(sendResult) }
     private val received = mutableListOf<String>()
 
     /** ExternalUriHandler is a singleton, so clear its listener and cached link between tests. */
@@ -37,9 +47,9 @@ class LauncherDeepLinkWebTest {
     // ---------- RouterDeepLinkResolver: the links the launcher's buttons open ----------
 
     @Test
-    fun onboardingLinkOpensOnboarding() {
+    fun onboardingLinkOpensTheTrail() {
         assertEquals(
-            listOf(AppRoute.Onboarding()),
+            listOf(home()),
             resolver.resolve("idlealchemist://compose.deeplink/onboarding"),
         )
     }
@@ -48,7 +58,7 @@ class LauncherDeepLinkWebTest {
     fun onboardingLinkCanAskForAResult() {
         // The launcher adds ?sendResult=true when it wants a value sent back.
         assertEquals(
-            listOf(AppRoute.Onboarding(sendResult = true)),
+            listOf(home(sendResult = true)),
             resolver.resolve("idlealchemist://compose.deeplink/onboarding?sendResult=true"),
         )
     }
@@ -61,10 +71,10 @@ class LauncherDeepLinkWebTest {
     }
 
     @Test
-    fun backFromAboutGoesToOnboarding() {
-        // Back from the Codex should land on the start screen.
+    fun backFromAboutGoesToTheTrail() {
+        // Back from the Codex should land on the home screen.
         assertEquals(
-            listOf(AppRoute.Onboarding(), AppRoute.AcademyCodex),
+            listOf(home(), AppRoute.AcademyCodex),
             resolver.resolve("idlealchemist://compose.deeplink/about/"),
         )
     }
@@ -117,6 +127,6 @@ class LauncherDeepLinkWebTest {
 
         ExternalUriHandler.onNewUri("idlealchemist://compose.deeplink/onboarding")
 
-        assertTrue(stack == listOf(AppRoute.Onboarding()))
+        assertTrue(stack == listOf(home()))
     }
 }
