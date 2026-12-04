@@ -13,15 +13,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -244,75 +241,6 @@ private fun AchievementToast(notice: UnlockNotice?, modifier: Modifier = Modifie
     }
 }
 
-/** Pop-up shown the moment every goal is met. */
-@Composable
-private fun StageCompleteDialog(
-    stage: TrailStage,
-    nextStage: TrailStage?,
-    onNext: () -> Unit,
-    onBackToTrail: () -> Unit,
-    onKeepPlaying: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onKeepPlaying,
-        title = { Text("Stage complete!") },
-        text = {
-            Text(
-                buildString {
-                    append("You cleared ${stage.title} and earned +${stage.rewardEssence} Essence")
-                    append(" to spend in the shop.")
-                    if (nextStage != null) append(" Stage ${nextStage.number}: ${nextStage.title} is unlocked.")
-                    else append(" You finished the Crucible Trail!")
-                },
-            )
-        },
-        confirmButton = {
-            Button(onClick = onNext) {
-                Text(if (nextStage != null) "Stage ${nextStage.number}" else "Back to trail")
-            }
-        },
-        dismissButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                if (nextStage != null) {
-                    TextButton(onClick = onBackToTrail) { Text("Back to trail") }
-                }
-                TextButton(onClick = onKeepPlaying) { Text("Keep playing") }
-            }
-        },
-    )
-}
-
-/** Pop-up shown when a tap or time limit runs out before every goal is met. */
-@Composable
-private fun StageFailedDialog(
-    stage: TrailStage,
-    progress: LevelProgress,
-    onRetry: () -> Unit,
-    onBackToTrail: () -> Unit,
-) {
-    AlertDialog(
-        // Must choose: the attempt can't continue.
-        onDismissRequest = {},
-        title = { Text(failureTitle(stage, progress)) },
-        text = {
-            Text(
-                "The goals weren't met in time. Buy upgrades earlier to make each tap count, " +
-                    "or spend Essence in the shop on permanent boosts, then try again.",
-            )
-        },
-        confirmButton = {
-            Button(onClick = onRetry) { Text("Retry") }
-        },
-        dismissButton = {
-            OutlinedButton(onClick = onBackToTrail) { Text("Back to trail") }
-        },
-    )
-}
-
-/** "Out of taps!" or "Out of time!", depending on which limit ran out. */
-private fun failureTitle(stage: TrailStage, progress: LevelProgress): String =
-    if (progress.tapsLeft(stage) == 0) "Out of taps!" else "Out of time!"
-
 /**
  * Describes goal progress in words, e.g. "7 / 10 taps".
  *
@@ -331,12 +259,17 @@ internal fun goalProgressLabel(goal: StageGoal, reached: Int): String = when (go
     }.joinToString(prefix = "Upgrades: $reached / ${goal.target} (", separator = ", ", postfix = ")")
 }
 
-/** Current state of every restriction, e.g. "12 taps left · No apprentices". */
+/**
+ * Current state of every restriction, e.g. "12 taps left · No apprentices". A time limit says it
+ * is waiting until the player's first move starts the clock.
+ */
 private fun restrictionsLabel(stage: TrailStage, progress: LevelProgress): String =
     stage.restrictions.joinToString(" · ") { restriction ->
         when (restriction) {
             is StageRestriction.TapLimit -> "${progress.tapsLeft(stage)} / ${restriction.maxTaps} taps left"
-            is StageRestriction.TimeLimit -> "${progress.secondsLeft(stage)}s left"
+            is StageRestriction.TimeLimit ->
+                if (progress.timerStarted) "${progress.secondsLeft(stage)}s left"
+                else "${restriction.seconds}s (starts on first tap)"
             StageRestriction.NoApprentices -> "No apprentices"
             StageRestriction.NoPotions -> "No potions"
         }

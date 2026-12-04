@@ -8,35 +8,40 @@ import androidx.navigation3.runtime.deeplink.UriDeepLinkMatcher
 import com.example.idlealchemist.navigation.AppRoute
 import kotlinx.serialization.serializer
 
-class RouterDeepLinkResolver {
-    // Map urls to your existing keys
+/**
+ * Turns the launcher apps' deep links into the screens to show (Assignment 4).
+ *
+ * - `idlealchemist://compose.deeplink/onboarding` opens the home screen (the trail). With
+ *   `?sendResult=true` the home screen offers to send a result back to the launcher.
+ * - `idlealchemist://compose.deeplink/about/` opens the Academy Codex, with the home screen
+ *   underneath so Back returns to it.
+ *
+ * The onboarding path is kept even though the creation screen was removed, so existing launcher
+ * apps keep working unchanged.
+ *
+ * @param home Builds the home screen's key; true asks it to offer sending a result back.
+ */
+class RouterDeepLinkResolver(private val home: (sendResult: Boolean) -> NavKey) {
     private val aboutMatcher: DeepLinkMatcher<*, *> = UriDeepLinkMatcher(
         uriPattern = DeepLinkUri("idlealchemist://compose.deeplink/about/"),
         serializer = serializer<AppRoute.AcademyCodex>()
     )
-    private val boardingMatcher: DeepLinkMatcher<*, *> = UriDeepLinkMatcher(
-        uriPattern = DeepLinkUri("idlealchemist://compose.deeplink/onboarding"),
-        serializer = serializer<AppRoute.Onboarding>()
-    )
-    private val matchers = listOf(aboutMatcher, boardingMatcher)
+
+    /**
+     * The screens to show for [uriString], bottom of the back stack first, or null when the link
+     * isn't one of the game's.
+     */
     fun resolve(uriString: String): List<NavKey>? {
         val request = DeepLinkRequest(uri = uriString)
-        for (matcher in matchers) {
-            val matchResult = matcher.match(request)
-            if (matchResult != null) {
-                // Safe cast: only proceeds if the matched key is a valid NavKey
-                val targetKey = matchResult?.key as? NavKey
-                // Build the synthetic backstack directly in Kotlin without unsafe casts
-                if (targetKey != null) {
-                    return if (targetKey is AppRoute.Onboarding) {
-                        val sendResult = request.uri?.getQueryParameters("sendResult")?.firstOrNull() == "true"
-                        listOf(targetKey.copy(sendResult = sendResult))
-                    } else {
-                        listOf(AppRoute.Onboarding(), targetKey)
-                    }
-                }
-            }
+        if (uriString.substringBefore('?').trimEnd('/') == OnboardingLink) {
+            val sendResult = request.uri?.getQueryParameters("sendResult")?.firstOrNull() == "true"
+            return listOf(home(sendResult))
         }
-        return null
+        val about = aboutMatcher.match(request)?.key as? NavKey ?: return null
+        return listOf(home(false), about)
+    }
+
+    private companion object {
+        const val OnboardingLink = "idlealchemist://compose.deeplink/onboarding"
     }
 }

@@ -86,7 +86,6 @@ data class WardrobeNotice(
  * @param onBuy Called with the item ID to unlock.
  * @param onEquip Called with the item ID to wear.
  * @param onToggleAutoSpin Called when the stage's spin toggle is pressed.
- * @param onCreateAlchemist Called from the empty state.
  * @param modifier Configuration applied to the screen container.
  */
 @Composable
@@ -103,7 +102,6 @@ fun WardrobeScreen(
     onBuy: (String) -> Unit,
     onEquip: (String) -> Unit,
     onToggleAutoSpin: () -> Unit,
-    onCreateAlchemist: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The previewed piece replaces only its own slot, so the rest of the outfit still reads true.
@@ -151,7 +149,7 @@ fun WardrobeScreen(
                 }
 
                 if (!hasAlchemist) {
-                    EmptyWardrobe(onCreateAlchemist = onCreateAlchemist)
+                    EmptyWardrobe()
                 } else {
                     WizardStage(
                         equipped = displayed,
@@ -643,9 +641,9 @@ private fun NoticePill(
     }
 }
 
-/** Shown before the first alchemist exists: there is nobody to dress yet. */
+/** Shown if an alchemist is ever missing: there is nobody to dress yet. */
 @Composable
-private fun EmptyWardrobe(onCreateAlchemist: () -> Unit) {
+private fun EmptyWardrobe() {
     val shape = RoundedCornerShape(10.dp)
 
     Column(
@@ -665,16 +663,10 @@ private fun EmptyWardrobe(onCreateAlchemist: () -> Unit) {
             fontSize = 20.sp,
         )
         Text(
-            text = "Create an alchemist to start collecting hats, robes, staffs and relics.",
+            text = "Open the trail to start collecting hats, robes, staffs and relics.",
             color = WardrobeColors.Muted,
             fontFamily = FontFamily.Serif,
             fontSize = 14.sp,
-        )
-        OutlinedAction(
-            text = "[ CREATE ALCHEMIST ]",
-            accent = WardrobeColors.Gold,
-            enabled = true,
-            onClick = onCreateAlchemist,
         )
     }
 }

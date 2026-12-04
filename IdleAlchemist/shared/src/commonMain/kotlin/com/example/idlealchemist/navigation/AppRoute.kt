@@ -14,22 +14,17 @@ import kotlinx.serialization.modules.polymorphic
 @Serializable
 sealed class AppRoute : NavKey {
 
-    /** Opens apprentice registration. */
-    @Serializable
-    data class Onboarding(
-        val name: String = "",
-        val location: String = "",
-        val sendResult: Boolean = false,
-    ) : AppRoute()
-
     /**
-     * Opens the trail with a profile passed through navigation.
+     * Opens the trail, the game's home screen, with a profile passed through navigation.
      *
-     * @property profile Snapshot of the selected alchemist.
+     * @property profile Snapshot of the player's alchemist.
+     * @property sendResult True when a launcher app opened the game asking for a result back
+     * (Assignment 4): the trail then shows a "Confirm & Return Result" button.
      */
     @Serializable
     data class CrucibleTrail(
         val profile: AlchemistProfile,
+        val sendResult: Boolean = false,
     ) : AppRoute()
 
     /**
@@ -63,10 +58,6 @@ sealed class AppRoute : NavKey {
     data class Shop(
         val profile: AlchemistProfile,
     ) : AppRoute()
-
-    /** Opens the cumulative collection from the shared repository. */
-    @Serializable
-    data object Grimoire : AppRoute()
 
     /** Opens the wizard wardrobe where cosmetics are unlocked and worn. */
     @Serializable
@@ -112,11 +103,6 @@ val AppBackStackConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(
-                AppRoute.Onboarding::class,
-                AppRoute.Onboarding.serializer(),
-            )
-
-            subclass(
                 AppRoute.CrucibleTrail::class,
                 AppRoute.CrucibleTrail.serializer(),
             )
@@ -134,11 +120,6 @@ val AppBackStackConfiguration = SavedStateConfiguration {
             subclass(
                 AppRoute.Shop::class,
                 AppRoute.Shop.serializer(),
-            )
-
-            subclass(
-                AppRoute.Grimoire::class,
-                AppRoute.Grimoire.serializer(),
             )
 
             subclass(

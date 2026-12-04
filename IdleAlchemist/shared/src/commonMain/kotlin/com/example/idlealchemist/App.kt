@@ -32,7 +32,6 @@ import com.example.idlealchemist.data.TrailProgressViewModel
 import com.example.idlealchemist.designsystem.AlchemicalTheme
 import com.example.idlealchemist.feature.stage.StageRoute
 import com.example.idlealchemist.feature.codex.AcademyCodexScreen
-import com.example.idlealchemist.feature.grimoire.GrimoireRoute
 import com.example.idlealchemist.feature.trail.CrucibleTrailRoute
 import com.example.idlealchemist.feature.wardrobe.WardrobeRoute
 import com.example.idlealchemist.layout.OverflowMenu
@@ -40,7 +39,9 @@ import com.example.idlealchemist.layout.SharedBottomNavigationBar
 import com.example.idlealchemist.navigation.AppBackStackConfiguration
 import com.example.idlealchemist.navigation.AppRoute
 import com.example.idlealchemist.navigation.profileOrNull
-import com.example.idlealchemist.feature.onboarding.OnboardingRoute
+import com.example.idlealchemist.cloud.LocalLeaderboard
+import com.example.idlealchemist.model.defaultAlchemistDraft
+import androidx.compose.runtime.rememberUpdatedState
 import com.example.idlealchemist.feature.trail.CrucibleTrailStages
 import com.example.idlealchemist.model.GameState
 import com.example.idlealchemist.model.ProfileProgress
@@ -86,7 +87,7 @@ fun App() {
 /**
  * Assembles every screen with shared navigation and session data.
  *
- * Registration remains the root destination. The shared repository stays
+ * The Crucible Trail is the root destination. The shared repository stays
  * alive while navigation entries change.
  *
  * @param onSignOut Signs the player out, or null when playing offline.
@@ -101,20 +102,23 @@ private fun GameContent(
     val repository = LocalProfileRepository.current
     val profiles by repository.profiles.collectAsState()
 
-    // A returning player who already has alchemists opens on the trail of their most recent
-    // one. Onboarding stays underneath, as after creating an alchemist, so Back and profile
-    // removal behave the same. Read once: the saved back stack takes over after rotation.
-    val startRoutes = remember {
-        listOfNotNull(
-            AppRoute.Onboarding(),
-            profiles.lastOrNull()?.let { profile -> AppRoute.CrucibleTrail(profile) },
-        )
+    // Every account plays as one alchemist, created automatically and named after the account's
+    // username (there is no creation screen). The trail is the home screen at the bottom of the
+    // back stack, so Back from it leaves the app. Read once: the saved back stack takes over
+    // after rotation.
+    val defaultAlias = LocalLeaderboard.current?.account?.username ?: DefaultAlchemistAlias
+    val homeProfile = remember {
+        repository.profiles.value.lastOrNull()
+            ?: repository.createProfile(defaultAlchemistDraft(defaultAlias))
     }
     val backStack = rememberNavBackStack(
         AppBackStackConfiguration,
-        *startRoutes.toTypedArray(),
+        AppRoute.CrucibleTrail(homeProfile),
     )
-    val deepLinkResolver = remember { RouterDeepLinkResolver() }
+    val currentHomeProfile by rememberUpdatedState(profiles.lastOrNull() ?: homeProfile)
+    val deepLinkResolver = remember {
+        RouterDeepLinkResolver { sendResult -> AppRoute.CrucibleTrail(currentHomeProfile, sendResult) }
+    }
 
     val trailProgress = viewModel { TrailProgressViewModel() }
 
@@ -150,18 +154,16 @@ private fun GameContent(
         ?: profiles.lastOrNull()
 
     val title = when (currentRoute) {
-        is AppRoute.Onboarding -> "Alchemical Workshop"
         is AppRoute.CrucibleTrail -> "Crucible Trail"
         is AppRoute.Stage -> "Stage ${currentRoute.stageNumber}"
         is AppRoute.Achievements -> "Achievements"
         is AppRoute.Shop -> "Potion Shop"
-        AppRoute.Grimoire -> "Grimoire"
         AppRoute.Wardrobe -> "Wizard Wardrobe"
         AppRoute.Contact -> "Contact"
         AppRoute.Messages -> "Sent Messages"
         is AppRoute.MessageDetail -> "Message"
         AppRoute.AcademyCodex -> "Academy Codex"
-        null -> "Alchemical Workshop"
+        null -> "Crucible Trail"
     }
 
     Scaffold(
@@ -201,12 +203,6 @@ private fun GameContent(
                                     destination = AppRoute.Contact,
                                 )
                             },
-                            onAlchemists = {
-                                navigateTo(
-                                    backStack = backStack,
-                                    destination = AppRoute.Grimoire,
-                                )
-                            },
                             onSignOut = onSignOut,
                         )
                     },
@@ -229,13 +225,6 @@ private fun GameContent(
         bottomBar = {
             SharedBottomNavigationBar(
                 currentRoute = currentRoute,
-                hasAlchemist = trailProfile != null,
-                onCreate = {
-                    navigateTo(
-                        backStack = backStack,
-                        destination = AppRoute.Onboarding(),
-                    )
-                },
                 onTrail = {
                     trailProfile?.let { profile ->
                         navigateTo(
@@ -280,21 +269,6 @@ private fun GameContent(
                 popDestination(backStack)
             },
             entryProvider = entryProvider {
-                entry<AppRoute.Onboarding> { route ->
-                    OnboardingRoute(
-                        onProfileCreated = { profile ->
-                            navigateTo(
-                                backStack = backStack,
-                                destination =
-                                    AppRoute.CrucibleTrail(profile),
-                            )
-                        },
-                        name = route.name,
-                        location = route.location,
-                        sendResult = route.sendResult,
-                    )
-                }
-
                 entry<AppRoute.CrucibleTrail> { route ->
                     CrucibleTrailRoute(
                         profile = route.profile,
@@ -306,12 +280,7 @@ private fun GameContent(
                                     AppRoute.Stage(route.profile, stageNumber),
                             )
                         },
-                        onCreateAnother = {
-                            navigateTo(
-                                backStack = backStack,
-                                destination = AppRoute.Onboarding(),
-                            )
-                        },
+                        sendResult = route.sendResult,
                     )
                 }
 
@@ -425,8 +394,7 @@ private fun GameContent(
                 }
 
                 entry<AppRoute.Wardrobe> {
-                    // The wardrobe belongs to the alchemist whose trail is open; before the first
-                    // one exists the screen offers to create them.
+                    // The wardrobe belongs to the alchemist whose trail is open.
                     val wardrobeProfile = trailProfile
                     val wardrobeProgress = wardrobeProfile
                         ?.let { profile -> allProgress[profile.id] }
@@ -447,30 +415,6 @@ private fun GameContent(
                             wardrobeProfile?.let { profile ->
                                 trailProgress.equipWardrobeItem(profile.id, itemId)
                             }
-                        },
-                        onCreateAlchemist = {
-                            navigateTo(
-                                backStack = backStack,
-                                destination = AppRoute.Onboarding(),
-                            )
-                        },
-                    )
-                }
-
-                entry<AppRoute.Grimoire> {
-                    GrimoireRoute(
-                        onCreateProfile = {
-                            navigateTo(
-                                backStack = backStack,
-                                destination = AppRoute.Onboarding(),
-                            )
-                        },
-                        onProfileRemoved = { profileId ->
-                            trailProgress.removeProfile(profileId)
-                            removeProfileRoutes(
-                                backStack = backStack,
-                                profileId = profileId,
-                            )
                         },
                     )
                 }
@@ -544,21 +488,5 @@ private fun popDestination(
     }
 }
 
-/**
- * Removes every destination snapshot belonging to a deleted profile.
- *
- * @param backStack Application-owned navigation history.
- * @param profileId Identifier removed from the shared repository.
- */
-private fun removeProfileRoutes(
-    backStack: NavBackStack<NavKey>,
-    profileId: String,
-) {
-    for (index in backStack.lastIndex downTo 1) {
-        val route = backStack[index] as? AppRoute
-
-        if (route?.profileOrNull?.id == profileId) {
-            backStack.removeAt(index)
-        }
-    }
-}
+/** Alias of the automatic alchemist when no username is known (offline builds). */
+private const val DefaultAlchemistAlias = "Alchemist"

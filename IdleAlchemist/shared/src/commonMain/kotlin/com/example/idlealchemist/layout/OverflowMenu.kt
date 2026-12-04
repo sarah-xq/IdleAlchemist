@@ -31,14 +31,12 @@ import org.jetbrains.compose.resources.painterResource
  *
  * @param onCodex Opens the Academy Codex (game information).
  * @param onContact Opens the contact form.
- * @param onAlchemists Opens the grimoire roster of alchemists.
  * @param onSignOut Signs the player out, or null when playing offline (item hidden).
  */
 @Composable
 fun OverflowMenu(
     onCodex: () -> Unit,
     onContact: () -> Unit,
-    onAlchemists: () -> Unit,
     onSignOut: (() -> Unit)?,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -68,13 +66,6 @@ fun OverflowMenu(
                 onClick = {
                     expanded = false
                     onContact()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text("Alchemists") },
-                onClick = {
-                    expanded = false
-                    onAlchemists()
                 },
             )
             if (onSignOut != null) {

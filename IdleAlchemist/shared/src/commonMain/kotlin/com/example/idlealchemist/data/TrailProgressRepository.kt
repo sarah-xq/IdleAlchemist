@@ -11,6 +11,8 @@ import com.example.idlealchemist.model.withPerks
 import com.example.idlealchemist.model.levelOf
 import com.example.idlealchemist.model.headStartSparks
 import com.example.idlealchemist.model.evaluated
+import com.example.idlealchemist.model.afterSecond
+import com.example.idlealchemist.model.startTimer
 import com.example.idlealchemist.model.availableEssence
 import com.example.idlealchemist.model.GameState
 import com.example.idlealchemist.model.EssencePerks
@@ -113,13 +115,13 @@ class TrailProgressRepository(
     fun tap(profileId: String, stageNumber: Int) {
         val stage = stageByNumber(stageNumber) ?: return
         val now = nowMillis()
-        updateLevel(profileId, stageNumber) { level -> level.afterTap(stage, now) }
+        updateLevel(profileId, stageNumber) { level -> level.afterTap(stage, now).startTimer() }
     }
 
     /** Buys an extra click inside one stage's game. */
     fun buyExtraClick(profileId: String, stageNumber: Int) =
         updateLevel(profileId, stageNumber) { level ->
-            level.copy(game = level.game.afterBuyExtraClick())
+            level.copy(game = level.game.afterBuyExtraClick()).startTimer()
         }
 
     /** Hires an apprentice inside one stage's game, unless the stage forbids apprentices. */
@@ -127,13 +129,13 @@ class TrailProgressRepository(
         val stage = stageByNumber(stageNumber) ?: return
         if (!stage.allowsApprentices) return
         updateLevel(profileId, stageNumber) { level ->
-            level.copy(game = level.game.afterBuyApprentice())
+            level.copy(game = level.game.afterBuyApprentice()).startTimer()
         }
     }
 
     fun buyExtraHand(profileId: String, stageNumber: Int) =
         updateLevel(profileId, stageNumber) { level ->
-            level.copy(game = level.game.afterBuyExtraHand())
+            level.copy(game = level.game.afterBuyExtraHand()).startTimer()
         }
 
     /**
@@ -145,7 +147,7 @@ class TrailProgressRepository(
     fun buyStageUpgrade(profileId: String, stageNumber: Int, upgradeId: String) {
         val upgrade = StageUpgrades.byId(upgradeId) ?: return
         updateLevel(profileId, stageNumber) { level ->
-            level.copy(game = level.game.afterBuyStageUpgrade(upgrade))
+            level.copy(game = level.game.afterBuyStageUpgrade(upgrade)).startTimer()
         }
     }
 
@@ -169,14 +171,11 @@ class TrailProgressRepository(
     /**
      * Advances one second inside the stage currently being played; the
      * achievement message counts down at the same time. Play time only counts
-     * toward a time limit until the stage is complete.
+     * toward a time limit after the player's first move and until the stage is complete.
      */
     fun tick(profileId: String, stageNumber: Int) {
         updateLevel(profileId, stageNumber) { level ->
-            level.copy(
-                game = level.game.afterTick(),
-                elapsedSeconds = if (level.completed) level.elapsedSeconds else level.elapsedSeconds + 1,
-            )
+            level.copy(game = level.game.afterTick()).afterSecond()
         }
         updateProfile(profileId) { profile ->
             val notice = profile.achievements.notice

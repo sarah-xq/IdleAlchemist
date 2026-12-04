@@ -27,7 +27,6 @@ import kotlinx.coroutines.delay
  * @param essenceAvailable Essence they can still spend.
  * @param onBuyItem Buys a cosmetic; true when the purchase went through.
  * @param onEquipItem Wears an owned cosmetic.
- * @param onCreateAlchemist Called from the empty state.
  * @param modifier Layout configuration supplied by the application.
  */
 @Composable
@@ -37,7 +36,6 @@ fun WardrobeRoute(
     essenceAvailable: Long,
     onBuyItem: (String) -> Boolean,
     onEquipItem: (String) -> Unit,
-    onCreateAlchemist: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedSlotName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -99,7 +97,6 @@ fun WardrobeRoute(
             }
         },
         onToggleAutoSpin = { autoSpin = !autoSpin },
-        onCreateAlchemist = onCreateAlchemist,
         modifier = modifier,
     )
 }

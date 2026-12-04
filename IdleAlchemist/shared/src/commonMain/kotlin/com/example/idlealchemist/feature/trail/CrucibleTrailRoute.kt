@@ -1,6 +1,10 @@
 package com.example.idlealchemist.feature.trail
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,10 +24,10 @@ import com.example.idlealchemist.model.statuses
  * selected stage number is saved; level map definitions remain in the catalog
  * and stage progress lives in [trailProgress].
  *
- * @param profile Player snapshot passed from the onboarding route.
+ * @param profile The player's alchemist.
  * @param trailProgress Session-wide progress for every alchemist and level map.
  * @param onPlayStage Called with a stage number when an unlocked stage is played.
- * @param onCreateAnother Called when the player returns to registration.
+ * @param sendResult True when a launcher app opened the game asking for a result back.
  * @param modifier Layout configuration supplied by the application.
  */
 @Composable
@@ -31,7 +35,7 @@ fun CrucibleTrailRoute(
     profile: AlchemistProfile,
     trailProgress: TrailProgressViewModel,
     onPlayStage: (Int) -> Unit,
-    onCreateAnother: () -> Unit,
+    sendResult: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var selectedStageNumber by rememberSaveable(profile.id) {
@@ -49,29 +53,33 @@ fun CrucibleTrailRoute(
         stage.number == selectedStageNumber
     }
 
-    CrucibleTrailScreen(
-        profile = profile,
-        levelMap = currentLevelMap,
-        availableMaps = availableMaps,
-        onSelectMap = { mapId ->
-            trailProgress.selectMap(mapId)
-        },
-        levels = levels,
-        statuses = currentLevelMap.statuses(levels),
-        // Spendable Essence across every map, matching the shop.
-        essenceCount = (allProgress[profile.id] ?: ProfileProgress()).availableEssence(trailProgress.progressionStages),
-        selectedStage = selectedStage,
-        onStageSelected = { stage ->
-            selectedStageNumber = stage.number
-        },
-        onDismissStage = {
-            selectedStageNumber = null
-        },
-        onPlayStage = { stage ->
-            selectedStageNumber = null
-            onPlayStage(stage.number)
-        },
-        onCreateAnother = onCreateAnother,
-        modifier = modifier,
-    )
+    Box(modifier = modifier) {
+        CrucibleTrailScreen(
+            profile = profile,
+            levelMap = currentLevelMap,
+            availableMaps = availableMaps,
+            onSelectMap = { mapId ->
+                trailProgress.selectMap(mapId)
+            },
+            levels = levels,
+            statuses = currentLevelMap.statuses(levels),
+            // Spendable Essence across every map, matching the shop.
+            essenceCount = (allProgress[profile.id] ?: ProfileProgress()).availableEssence(trailProgress.progressionStages),
+            selectedStage = selectedStage,
+            onStageSelected = { stage ->
+                selectedStageNumber = stage.number
+            },
+            onDismissStage = {
+                selectedStageNumber = null
+            },
+            onPlayStage = { stage ->
+                selectedStageNumber = null
+                onPlayStage(stage.number)
+            },
+        )
+
+        if (sendResult) {
+            LauncherResultButton(modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+        }
+    }
 }

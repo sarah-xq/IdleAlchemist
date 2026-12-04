@@ -142,6 +142,56 @@ class StageRulesTest {
     }
 
     @Test
+    fun timerWaitsForTheFirstTap() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(1000), restrictions = listOf(StageRestriction.TimeLimit(3))))
+
+        repeat(10) { repo.tick("a", 1) } // reading the goals before playing
+
+        assertFalse(repo.level(1).failed)
+        assertEquals(0, repo.level(1).elapsedSeconds)
+        assertFalse(repo.level(1).timerStarted)
+    }
+
+    @Test
+    fun firstTapStartsTheTimer() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(1000), restrictions = listOf(StageRestriction.TimeLimit(3))))
+        repeat(5) { repo.tick("a", 1) }
+
+        repo.tapTimes(1, 1)
+        repeat(2) { repo.tick("a", 1) }
+
+        assertTrue(repo.level(1).timerStarted)
+        assertEquals(2, repo.level(1).elapsedSeconds)
+        assertFalse(repo.level(1).failed)
+    }
+
+    @Test
+    fun buyingAnUpgradeAlsoStartsTheTimer() {
+        // Head Start sparks could otherwise buy apprentices that brew while the clock is paused.
+        val repo = repoWithEssence()
+        repo.buyPerk("a", EssencePerks.HeadStart.id) // stage 2 starts with 25 sparks
+        repo.buyExtraClick("a", 2) // a 10-spark upgrade, bought before any tap
+
+        repo.tick("a", 2)
+
+        assertTrue(repo.level(2).timerStarted)
+        assertEquals(1, repo.level(2).elapsedSeconds)
+    }
+
+    @Test
+    fun retryWaitsForTheFirstTapAgain() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(1000), restrictions = listOf(StageRestriction.TimeLimit(3))))
+        repo.tapTimes(1, 1)
+        repeat(3) { repo.tick("a", 1) }
+
+        repo.retryStage("a", 1)
+        repeat(5) { repo.tick("a", 1) }
+
+        assertFalse(repo.level(1).failed)
+        assertEquals(0, repo.level(1).elapsedSeconds)
+    }
+
+    @Test
     fun noApprenticesStageRefusesToHire() {
         val repo = repo(stage(1, StageGoal.BrewSparks(10_000), restrictions = listOf(StageRestriction.NoApprentices)))
         repo.tapTimes(1, 150)
