@@ -68,6 +68,10 @@ sealed class AppRoute : NavKey {
     @Serializable
     data object Grimoire : AppRoute()
 
+    /** Opens the wizard wardrobe where cosmetics are unlocked and worn. */
+    @Serializable
+    data object Wardrobe : AppRoute()
+
     /** Opens the contact form. */
     @Serializable
     data object Contact : AppRoute()
@@ -135,6 +139,11 @@ val AppBackStackConfiguration = SavedStateConfiguration {
             subclass(
                 AppRoute.Grimoire::class,
                 AppRoute.Grimoire.serializer(),
+            )
+
+            subclass(
+                AppRoute.Wardrobe::class,
+                AppRoute.Wardrobe.serializer(),
             )
 
             subclass(

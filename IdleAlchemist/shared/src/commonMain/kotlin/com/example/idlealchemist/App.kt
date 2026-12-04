@@ -34,6 +34,7 @@ import com.example.idlealchemist.feature.stage.StageRoute
 import com.example.idlealchemist.feature.codex.AcademyCodexScreen
 import com.example.idlealchemist.feature.grimoire.GrimoireRoute
 import com.example.idlealchemist.feature.trail.CrucibleTrailRoute
+import com.example.idlealchemist.feature.wardrobe.WardrobeRoute
 import com.example.idlealchemist.layout.OverflowMenu
 import com.example.idlealchemist.layout.SharedBottomNavigationBar
 import com.example.idlealchemist.navigation.AppBackStackConfiguration
@@ -155,6 +156,7 @@ private fun GameContent(
         is AppRoute.Achievements -> "Achievements"
         is AppRoute.Shop -> "Potion Shop"
         AppRoute.Grimoire -> "Grimoire"
+        AppRoute.Wardrobe -> "Wizard Wardrobe"
         AppRoute.Contact -> "Contact"
         AppRoute.Messages -> "Sent Messages"
         is AppRoute.MessageDetail -> "Message"
@@ -197,6 +199,12 @@ private fun GameContent(
                                 navigateTo(
                                     backStack = backStack,
                                     destination = AppRoute.Contact,
+                                )
+                            },
+                            onAlchemists = {
+                                navigateTo(
+                                    backStack = backStack,
+                                    destination = AppRoute.Grimoire,
                                 )
                             },
                             onSignOut = onSignOut,
@@ -253,10 +261,10 @@ private fun GameContent(
                         )
                     }
                 },
-                onGrimoire = {
+                onWardrobe = {
                     navigateTo(
                         backStack = backStack,
-                        destination = AppRoute.Grimoire,
+                        destination = AppRoute.Wardrobe,
                     )
                 },
             )
@@ -412,6 +420,39 @@ private fun GameContent(
                         },
                         onBack = {
                             popDestination(backStack)
+                        },
+                    )
+                }
+
+                entry<AppRoute.Wardrobe> {
+                    // The wardrobe belongs to the alchemist whose trail is open; before the first
+                    // one exists the screen offers to create them.
+                    val wardrobeProfile = trailProfile
+                    val wardrobeProgress = wardrobeProfile
+                        ?.let { profile -> allProgress[profile.id] }
+                        ?: ProfileProgress()
+
+                    WardrobeRoute(
+                        profile = wardrobeProfile,
+                        progress = wardrobeProgress,
+                        essenceAvailable = wardrobeProgress.availableEssence(
+                            trailProgress.progressionStages,
+                        ),
+                        onBuyItem = { itemId ->
+                            wardrobeProfile?.let { profile ->
+                                trailProgress.buyWardrobeItem(profile.id, itemId)
+                            } ?: false
+                        },
+                        onEquipItem = { itemId ->
+                            wardrobeProfile?.let { profile ->
+                                trailProgress.equipWardrobeItem(profile.id, itemId)
+                            }
+                        },
+                        onCreateAlchemist = {
+                            navigateTo(
+                                backStack = backStack,
+                                destination = AppRoute.Onboarding(),
+                            )
                         },
                     )
                 }

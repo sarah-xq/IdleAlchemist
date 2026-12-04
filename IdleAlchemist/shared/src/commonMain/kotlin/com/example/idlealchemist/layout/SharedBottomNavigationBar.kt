@@ -16,9 +16,9 @@ import com.example.idlealchemist.navigation.AppRoute
 import idlealchemist.shared.generated.resources.Res
 import idlealchemist.shared.generated.resources.nav_achievements
 import idlealchemist.shared.generated.resources.nav_create
-import idlealchemist.shared.generated.resources.nav_grimoire
 import idlealchemist.shared.generated.resources.nav_shop
 import idlealchemist.shared.generated.resources.nav_trail
+import idlealchemist.shared.generated.resources.nav_wardrobe
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -30,7 +30,7 @@ private const val DisabledIconAlpha = 0.35f
  *
  * Before the player has an alchemist, the first tab is Create (the trail, achievements and
  * shop have nothing to show yet). Afterwards it becomes Trail; more alchemists are created from
- * the Grimoire. Contact and the Academy Codex live in the top bar's ••• menu.
+ * the Wardrobe's overflow menu entry. Contact and the Academy Codex live in the top bar's ••• menu.
  *
  * @param currentRoute Destination currently displayed.
  * @param hasAlchemist Whether the player has an alchemist to show on the trail, achievements,
@@ -39,7 +39,7 @@ private const val DisabledIconAlpha = 0.35f
  * @param onTrail Called when the trail is selected.
  * @param onAchievements Called when achievements are selected.
  * @param onShop Called when the potion shop is selected.
- * @param onGrimoire Called when the grimoire is selected.
+ * @param onWardrobe Called when the wardrobe is selected.
  * @param modifier Configuration applied to the navigation bar.
  */
 @Composable
@@ -50,7 +50,7 @@ fun SharedBottomNavigationBar(
     onTrail: () -> Unit,
     onAchievements: () -> Unit,
     onShop: () -> Unit,
-    onGrimoire: () -> Unit,
+    onWardrobe: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavigationBar(
@@ -91,10 +91,10 @@ fun SharedBottomNavigationBar(
         )
 
         Destination(
-            selected = currentRoute == AppRoute.Grimoire,
-            icon = Res.drawable.nav_grimoire,
-            label = "Grimoire",
-            onClick = onGrimoire,
+            selected = currentRoute == AppRoute.Wardrobe,
+            icon = Res.drawable.nav_wardrobe,
+            label = "Wardrobe",
+            onClick = onWardrobe,
         )
     }
 }
