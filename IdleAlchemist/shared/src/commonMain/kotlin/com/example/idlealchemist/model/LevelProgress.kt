@@ -17,6 +17,8 @@ import kotlinx.serialization.Transient
  * @property completed Whether every goal has been reached. Stays true after
  * replays, so the next stage never locks again.
  * @property elapsedSeconds Seconds played in this attempt, for [StageRestriction.TimeLimit].
+ * @property timerStarted Whether the player has made their first move (a tap or a purchase)
+ * in this attempt. The clock only runs after it, so players can read the goals first.
  * @property failed Whether this attempt ran out of taps or time first. A failed attempt
  * accepts no more input until the player retries.
  */
@@ -27,8 +29,22 @@ data class LevelProgress(
     val bestCombo: Int = 0,
     val completed: Boolean = false,
     val elapsedSeconds: Int = 0,
+    val timerStarted: Boolean = false,
     val failed: Boolean = false,
 )
+
+/**
+ * Marks the player's first move in this attempt, which starts its clock. Purchases count as well
+ * as taps, so sparks from Head Start can't be spent on apprentices that brew while time is paused.
+ */
+fun LevelProgress.startTimer(): LevelProgress = if (timerStarted) this else copy(timerStarted = true)
+
+/**
+ * One second passes in this attempt: counted toward a time limit only once the player has made
+ * their first move, and never after the stage is complete.
+ */
+fun LevelProgress.afterSecond(): LevelProgress =
+    if (timerStarted && !completed) copy(elapsedSeconds = elapsedSeconds + 1) else this
 
 /** Where a stage stands for the player. */
 enum class StageStatus {
