@@ -60,7 +60,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -139,6 +141,9 @@ fun CrucibleTrailScreen(
     val frosty = levelMap.id == FrostpineMapId
     var toastMessage by remember { mutableStateOf<String?>(null) }
     var isListView by remember { mutableStateOf(false) }
+    // The header floats over the trail and its height changes with the screen width (the title
+    // can wrap), so the list view is pushed down by the header's measured height.
+    var headerHeight by remember { mutableStateOf(DefaultHeaderHeight) }
 
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
@@ -176,7 +181,7 @@ fun CrucibleTrailScreen(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 90.dp),
+                    .padding(top = headerHeight),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 val horizontalPadding = if (maxWidth >= 720.dp) 32.dp else 16.dp
@@ -570,7 +575,8 @@ fun CrucibleTrailScreen(
             },
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .onSizeChanged { size -> headerHeight = with(density) { size.height.toDp() } },
         )
 
         // Toast Notification Overlay
@@ -938,11 +944,14 @@ private fun LevelMapNodeItem(
     }
 }
 
+/** Header height assumed until it is first measured. */
+private val DefaultHeaderHeight: Dp = 90.dp
+
 /**
  * Status text label for level node item.
  */
 private fun statusLabel(status: StageStatus): String = when (status) {
-    StageStatus.COMPLETED -> "Completed · Tap to replay"
+    StageStatus.COMPLETED -> "Completed · Tap to continue"
     StageStatus.UNLOCKED -> "Unlocked · Tap to play"
     StageStatus.LOCKED -> "Locked · Finish prior trials"
 }
@@ -1115,9 +1124,9 @@ private fun TomeLevelDetailsModal(
                 ) {
                     Text(
                         text = when {
-                            status == StageStatus.COMPLETED -> "[ REPLAY TRIAL ]"
+                            status == StageStatus.COMPLETED -> "[ CONTINUE TRIAL ]"
                             started -> "[ RESUME TRIAL ]"
-                            else -> "[ COMPLETE LEVEL ]"
+                            else -> "[ START TRIAL ]"
                         },
                         fontWeight = FontWeight.Bold,
                     )
