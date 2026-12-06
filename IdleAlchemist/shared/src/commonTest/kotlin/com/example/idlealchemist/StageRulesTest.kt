@@ -211,14 +211,61 @@ class StageRulesTest {
     }
 
     @Test
-    fun noPotionsStageRefusesToSellPotions() {
-        val repo = repo(stage(1, StageGoal.BrewSparks(10_000), restrictions = listOf(StageRestriction.NoPotions)))
-        repo.tapTimes(1, 1)
+    fun potionTimeIsSavedDuringANoPotionsStage() {
+        val repo = repo(
+            stage(1, StageGoal.Taps(1), restrictions = listOf(StageRestriction.NoPotions)),
+            stage(2, StageGoal.BrewSparks(10_000)),
+        )
+        repo.tapTimes(1, 1) // clears stage 1, a no-potions stage
+        repo.buyPotion("a", "double_tap") // 30s
 
+        repeat(10) { repo.tick("a", 1) }
+
+        assertEquals(30, potions(repo).single().secondsLeft, "no time passes in a no-potions stage")
+        repo.tapTimes(1, 1)
+        assertEquals(2, repo.level(1).game.points, "and the potion doesn't boost taps there")
+    }
+
+    @Test
+    fun savedPotionTimeIsUsedInTheNextStageThatAllowsIt() {
+        val repo = repo(
+            stage(1, StageGoal.Taps(1), restrictions = listOf(StageRestriction.NoPotions)),
+            stage(2, StageGoal.BrewSparks(10_000)),
+        )
+        repo.tapTimes(1, 1)
+        repo.buyPotion("a", "double_tap")
+        repeat(10) { repo.tick("a", 1) }
+
+        repo.tapTimes(2, 1)
+        repeat(5) { repo.tick("a", 2) }
+
+        assertEquals(2, repo.level(2).game.points, "the potion doubles taps in stage 2")
+        assertEquals(25, potions(repo).single().secondsLeft)
+    }
+
+    @Test
+    fun potionCarriesIntoOtherStages() {
+        val repo = repo(stage(1, StageGoal.Taps(1)), stage(2, StageGoal.BrewSparks(10_000)))
+        repo.tapTimes(1, 1)
+        repo.buyPotion("a", "double_tap") // bought while stage 1 was the last one played
+
+        repo.tapTimes(2, 3)
+
+        assertEquals(6, repo.level(2).game.points)
+    }
+
+    @Test
+    fun potionTimeOnlyRunsWhilePlaying() {
+        val repo = repo(stage(1, StageGoal.BrewSparks(10_000)))
         repo.buyPotion("a", "double_tap")
 
-        assertTrue(repo.level(1).game.activePotions.isEmpty())
+        // No ticks: the player is on the map or in the shop.
+        assertEquals(30, potions(repo).single().secondsLeft)
+        repeat(30) { repo.tick("a", 1) }
+        assertTrue(potions(repo).isEmpty(), "used up after 30 seconds of play")
     }
+
+    private fun potions(repo: TrailProgressRepository) = repo.progress.value.getValue("a").activePotions
 
     // ---------- Essence upgrades ----------
 

@@ -329,13 +329,14 @@ private fun GameContent(
                     val stageGame = profileProgress.levels[stageNumber]?.game ?: GameState()
 
                     ShopScreen(
-                        state = stageGame,
+                        // Potions belong to the alchemist and work in every stage that allows them.
+                        state = stageGame.copy(activePotions = profileProgress.activePotions),
                         subtitle = if (stage.allowsPotions) {
-                            "Potions boost stage ${stage.number}: ${stage.title}"
+                            "Potions work in every stage that allows them"
                         } else {
-                            "Stage ${stage.number} forbids potions"
+                            "Stage ${stage.number} bans potions: their time is saved"
                         },
-                        potionsAllowed = stage.allowsPotions,
+                        potionsPausedHere = !stage.allowsPotions,
                         onBuy = { potionId ->
                             trailProgress.buyPotion(route.profile.id, potionId)
                         },

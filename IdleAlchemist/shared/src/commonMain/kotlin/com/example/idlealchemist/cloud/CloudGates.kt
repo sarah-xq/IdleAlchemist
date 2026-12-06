@@ -165,9 +165,16 @@ fun CloudSaveGate(
 
     // Join (or refresh) the leaderboard as soon as the account has a username,
     // not only after the next change. The server fills in the name and privacy.
-    LaunchedEffect(userId, ready, playerAccount?.username) {
-        if (!ready || playerAccount == null) return@LaunchedEffect
+    LaunchedEffect(userId, ready, playerAccount?.username, playerAccount?.leaderboardVisible) {
+        val account = playerAccount
+        if (!ready || account == null) return@LaunchedEffect
         publishToLeaderboard(leaderboard, userId, snapshotOf(profiles.profiles.value, trail.progress.value), trail.progressionStages)
+        // Leaderboard place achievements (top 10, top 3, #1): checked now, then every few minutes.
+        while (true) {
+            val earned = leaderboardPlaceAchievements(leaderboard, account)
+            if (earned.isNotEmpty()) trail.awardAchievements(profiles.profiles.value.map { it.id }, earned)
+            delay(LeaderboardPlaceCheckMillis)
+        }
     }
 
     LaunchedEffect(userId, loadAttempt) {

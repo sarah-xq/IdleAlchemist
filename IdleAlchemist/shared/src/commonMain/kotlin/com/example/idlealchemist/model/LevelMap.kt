@@ -28,6 +28,9 @@ data class LevelMap(
 /** Internal ID of the debug map, whose stages don't count toward Essence. */
 const val DebugMapId = 999
 
+/** Debug-map stages are numbered from here, so they never count as real progress. */
+const val FirstDebugStageNumber = 900
+
 /** Whether the player can reach this map yet. */
 fun LevelMap.isOpen(levels: Map<Int, LevelProgress>): Boolean =
     unlockAfterStage == null || levels[unlockAfterStage]?.completed == true

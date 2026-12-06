@@ -40,6 +40,10 @@ class TrailProgressViewModel : ViewModel() {
     /** The map holding [stageNumber]. */
     fun mapContaining(stageNumber: Int): LevelMap? = repository.mapContaining(stageNumber)
 
+    /** Awards achievements earned outside the stages (leaderboard places) to the account's alchemists. */
+    fun awardAchievements(profileIds: Collection<String>, achievementIds: Set<String>) =
+        repository.awardAchievements(profileIds, achievementIds)
+
     /** Buys an upgrade unlocked by later stages. */
     fun buyStageUpgrade(profileId: String, stageNumber: Int, upgradeId: String) =
         repository.buyStageUpgrade(profileId, stageNumber, upgradeId)

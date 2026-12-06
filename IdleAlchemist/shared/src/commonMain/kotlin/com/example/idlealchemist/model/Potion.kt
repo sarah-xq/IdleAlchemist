@@ -35,3 +35,16 @@ object Potions {
 
     fun byId(id: String): Potion? = all.firstOrNull { it.id == id }
 }
+
+/**
+ * Drinks [potion]. If it is already active its duration is added to the time left, so 15s left
+ * plus a 30s potion becomes 45s.
+ */
+fun List<ActivePotion>.plusPotion(potion: Potion): List<ActivePotion> {
+    val timeLeft = firstOrNull { it.potionId == potion.id }?.secondsLeft ?: 0
+    return filterNot { it.potionId == potion.id } + ActivePotion(potion.id, timeLeft + potion.durationSeconds)
+}
+
+/** One second of potion time passes; potions that run out are removed. */
+fun List<ActivePotion>.countedDown(): List<ActivePotion> =
+    map { it.copy(secondsLeft = it.secondsLeft - 1) }.filter { it.secondsLeft > 0 }

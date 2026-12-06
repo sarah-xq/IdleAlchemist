@@ -6,6 +6,15 @@ import kotlinx.serialization.Transient
 /**
  * Lifetime counters. They only ever go up, which is what lets an achievement be deleted and earned
  * again: deleting remembers the counter's value, and progress is counted from that point.
+ *
+ * @property extraHandsBought Extra Hand upgrades bought.
+ * @property mostExtraHandsInOneStage The most Extra Hands bought in a single stage. Within one
+ * stage it equals [extraHandsBought]; when every stage's stats are combined it keeps the highest
+ * stage instead of adding them up.
+ * @property furthestStage Highest stage completed. Only filled in when every stage's stats are
+ * combined (see ProfileProgress.totalStats); 0 inside a single stage.
+ * @property mostBrewedInOneStage The most sparks brewed in a single stage. Only filled in when
+ * every stage's stats are combined; 0 inside a single stage, where [brewed] says the same.
  */
 @Serializable
 data class GameStats(
@@ -15,6 +24,10 @@ data class GameStats(
     val extraClicksBought: Int = 0,
     val potionsUsed: Int = 0,
     val alembicsBuilt: Int = 0,
+    val extraHandsBought: Int = 0,
+    val mostExtraHandsInOneStage: Int = 0,
+    val furthestStage: Int = 0,
+    val mostBrewedInOneStage: Int = 0,
 )
 
 /** Short "achievement unlocked" message shown on the clicker page. */

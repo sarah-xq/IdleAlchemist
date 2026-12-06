@@ -75,7 +75,11 @@ fun StageRoute(
         stage = stage,
         // Achievements are earned across all stages, so their message comes from the profile.
         progress = progress.copy(
-            game = progress.game.copy(unlockNotice = profileProgress.achievements.notice),
+            // Potions belong to the alchemist, so the stage shows the alchemist's current ones.
+            game = progress.game.copy(
+                unlockNotice = profileProgress.achievements.notice,
+                activePotions = profileProgress.activePotions,
+            ),
         ),
         nextStage = nextStage,
         onTap = { trailProgress.tap(profile.id, stageNumber) },

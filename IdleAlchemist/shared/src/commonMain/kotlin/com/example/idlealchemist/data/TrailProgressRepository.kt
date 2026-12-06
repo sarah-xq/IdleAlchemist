@@ -24,7 +24,10 @@ import com.example.idlealchemist.model.achievementsGame
 import com.example.idlealchemist.model.afterBuyApprentice
 import com.example.idlealchemist.model.afterBuyExtraClick
 import com.example.idlealchemist.model.afterBuyExtraHand
-import com.example.idlealchemist.model.afterBuyPotion
+import com.example.idlealchemist.model.Potions
+import com.example.idlealchemist.model.withAwarded
+import com.example.idlealchemist.model.countedDown
+import com.example.idlealchemist.model.plusPotion
 import com.example.idlealchemist.model.afterDeleteAchievement
 import com.example.idlealchemist.model.afterTap
 import com.example.idlealchemist.model.afterTick
@@ -150,19 +153,22 @@ class TrailProgressRepository(
     }
 
     /**
-     * Activates a potion in the stage the shop boosts: the last stage
-     * played, or the first stage before any has been played.
+     * Drinks a potion bought in the shop. Potions belong to the alchemist, not to one stage:
+     * they work in every stage that allows potions, and their time is paused everywhere else
+     * (on the map, in the shop, and in "no potions" stages), so none of it is wasted.
      *
      * @param profileId Alchemist who bought the potion.
      * @param potionId Potion handed out after the mock payment.
      */
     fun buyPotion(profileId: String, potionId: String) {
-        val stageNumber = shopStage(profileId)
-        // Stages with the "no potions" restriction can't be sold one.
-        if (stageByNumber(stageNumber)?.allowsPotions == false) return
-        // Already paid for, so it's applied even if that stage's attempt has failed.
-        updateLevel(profileId, stageNumber, allowWhenFailed = true) { level ->
-            level.copy(game = level.game.afterBuyPotion(potionId))
+        val potion = Potions.byId(potionId) ?: return
+        updateProfile(profileId) { profile ->
+            profile.copy(activePotions = profile.activePotions.plusPotion(potion))
+        }
+        // Counted toward the potion achievements in the stage the shop is showing.
+        updateLevel(profileId, shopStage(profileId), allowWhenFailed = true) { level ->
+            val stats = level.game.stats
+            level.copy(game = level.game.copy(stats = stats.copy(potionsUsed = stats.potionsUsed + 1)))
         }
     }
 
@@ -178,11 +184,31 @@ class TrailProgressRepository(
         updateProfile(profileId) { profile ->
             val notice = profile.achievements.notice
             profile.copy(
+                activePotions = if (potionsRunIn(profile, stageNumber)) {
+                    profile.activePotions.countedDown()
+                } else {
+                    profile.activePotions
+                },
                 achievements = profile.achievements.copy(
                     notice = notice?.takeIf { it.secondsLeft > 1 }
                         ?.copy(secondsLeft = notice.secondsLeft - 1),
                 ),
             )
+        }
+    }
+
+    /**
+     * Awards achievements earned outside the stages, such as global leaderboard places, to every
+     * alchemist of the account. Already-owned ones are left alone.
+     *
+     * @param profileIds The account's alchemists.
+     * @param achievementIds Achievements to award.
+     */
+    fun awardAchievements(profileIds: Collection<String>, achievementIds: Set<String>) {
+        for (profileId in profileIds) {
+            updateProfile(profileId) { profile ->
+                profile.copy(achievements = profile.achievements.withAwarded(achievementIds))
+            }
         }
     }
 
@@ -268,6 +294,17 @@ class TrailProgressRepository(
         return bought
     }
 
+    /**
+     * Whether potion time passes this second: only while actually playing [stageNumber], when
+     * it allows potions and the attempt hasn't failed. Otherwise the time is saved.
+     */
+    private fun potionsRunIn(profile: ProfileProgress, stageNumber: Int): Boolean {
+        val stage = stageByNumber(stageNumber) ?: return false
+        val status = mapContaining(stageNumber)?.statuses(profile.levels)?.get(stageNumber)
+        val level = profile.levels[stageNumber]
+        return stage.allowsPotions && status != StageStatus.LOCKED && level != null && !level.failed
+    }
+
     /** A fresh attempt at [stage]: Head Start sparks and the alchemist's upgrades applied. */
     private fun newLevel(profile: ProfileProgress, stage: TrailStage): LevelProgress =
         LevelProgress(
@@ -291,10 +328,12 @@ class TrailProgressRepository(
                 // Out of taps or time: nothing happens until the player retries.
                 profile
             } else {
-                // Apply current Essence upgrades first, so newly bought perks work straight away.
-                val level = saved.copy(game = saved.game.withPerks(profile.perks, stage))
+                // Apply current Essence upgrades and the alchemist's potions first, so newly
+                // bought perks and potions work straight away.
+                val level = saved.copy(game = saved.game.withPerks(profile.perks, stage).withPotions(profile))
+                val result = change(level).evaluated(stage)
                 val changed = profile.copy(
-                    levels = profile.levels + (stageNumber to change(level).evaluated(stage)),
+                    levels = profile.levels + (stageNumber to result.copy(game = result.game.withPotions(profile))),
                     lastStage = stageNumber,
                 )
                 changed.withAchievements(changed.achievementsGame().withUnlocks())
@@ -315,3 +354,6 @@ private fun monotonicMillis(): () -> Long {
     val start = TimeSource.Monotonic.markNow()
     return { start.elapsedNow().inWholeMilliseconds }
 }
+
+/** The stage's game with the alchemist's potions, which belong to the alchemist, not the stage. */
+private fun GameState.withPotions(profile: ProfileProgress): GameState = copy(activePotions = profile.activePotions)
