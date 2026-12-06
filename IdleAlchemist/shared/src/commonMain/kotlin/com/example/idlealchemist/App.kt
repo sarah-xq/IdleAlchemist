@@ -33,6 +33,7 @@ import com.example.idlealchemist.designsystem.AlchemicalTheme
 import com.example.idlealchemist.feature.stage.StageRoute
 import com.example.idlealchemist.feature.codex.AcademyCodexScreen
 import com.example.idlealchemist.feature.trail.CrucibleTrailRoute
+import com.example.idlealchemist.feature.wardrobe.WardrobeRoute
 import com.example.idlealchemist.layout.OverflowMenu
 import com.example.idlealchemist.layout.SharedBottomNavigationBar
 import com.example.idlealchemist.navigation.AppBackStackConfiguration
@@ -157,6 +158,7 @@ private fun GameContent(
         is AppRoute.Stage -> "Stage ${currentRoute.stageNumber}"
         is AppRoute.Achievements -> "Achievements"
         is AppRoute.Shop -> "Potion Shop"
+        AppRoute.Wardrobe -> "Wizard Wardrobe"
         AppRoute.Contact -> "Contact"
         AppRoute.Messages -> "Sent Messages"
         is AppRoute.MessageDetail -> "Message"
@@ -248,6 +250,12 @@ private fun GameContent(
                         )
                     }
                 },
+                onWardrobe = {
+                    navigateTo(
+                        backStack = backStack,
+                        destination = AppRoute.Wardrobe,
+                    )
+                },
             )
         },
     ) { innerPadding ->
@@ -262,9 +270,18 @@ private fun GameContent(
             },
             entryProvider = entryProvider {
                 entry<AppRoute.CrucibleTrail> { route ->
+                    // Read the freshest copy so a rename on the trail shows straight away; the
+                    // back stack entry keeps the ID, which is what progress is saved under.
+                    val liveProfile = profiles.firstOrNull { profile ->
+                        profile.id == route.profile.id
+                    } ?: route.profile
+
                     CrucibleTrailRoute(
-                        profile = route.profile,
+                        profile = liveProfile,
                         trailProgress = trailProgress,
+                        onRenameAlchemist = { newName ->
+                            repository.renameProfile(liveProfile.id, newName)
+                        },
                         onPlayStage = { stageNumber ->
                             navigateTo(
                                 backStack = backStack,
@@ -382,6 +399,32 @@ private fun GameContent(
                         },
                         onBack = {
                             popDestination(backStack)
+                        },
+                    )
+                }
+
+                entry<AppRoute.Wardrobe> {
+                    // The wardrobe belongs to the alchemist whose trail is open.
+                    val wardrobeProfile = trailProfile
+                    val wardrobeProgress = wardrobeProfile
+                        ?.let { profile -> allProgress[profile.id] }
+                        ?: ProfileProgress()
+
+                    WardrobeRoute(
+                        profile = wardrobeProfile,
+                        progress = wardrobeProgress,
+                        essenceAvailable = wardrobeProgress.availableEssence(
+                            trailProgress.progressionStages,
+                        ),
+                        onBuyItem = { itemId ->
+                            wardrobeProfile?.let { profile ->
+                                trailProgress.buyWardrobeItem(profile.id, itemId)
+                            } ?: false
+                        },
+                        onEquipItem = { itemId ->
+                            wardrobeProfile?.let { profile ->
+                                trailProgress.equipWardrobeItem(profile.id, itemId)
+                            }
                         },
                     )
                 }

@@ -2,6 +2,20 @@ package com.example.idlealchemist.model
 
 import kotlinx.serialization.Serializable
 
+/** Longest name an alchemist can be given, so it fits the trail's profile card. */
+const val AlchemistNameMaxLength = 20
+
+/**
+ * What's wrong with [name] as an alchemist's name, or null when it's allowed.
+ *
+ * Names are trimmed before use and may contain spaces, so "Mira the Grey" is fine.
+ */
+fun alchemistNameProblem(name: String): String? = when {
+    name.isBlank() -> "Enter an alchemist name."
+    name.trim().length > AlchemistNameMaxLength -> "At most $AlchemistNameMaxLength characters."
+    else -> null
+}
+
 /**
  * Defines the progression tiers available to alchemists.
  *

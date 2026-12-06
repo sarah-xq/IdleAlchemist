@@ -20,6 +20,7 @@ import com.example.idlealchemist.model.LevelProgress
 import com.example.idlealchemist.model.ProfileProgress
 import com.example.idlealchemist.model.StageStatus
 import com.example.idlealchemist.model.TrailStage
+import com.example.idlealchemist.model.WardrobeItems
 import com.example.idlealchemist.model.achievementsGame
 import com.example.idlealchemist.model.afterBuyApprentice
 import com.example.idlealchemist.model.afterBuyExtraClick
@@ -31,6 +32,7 @@ import com.example.idlealchemist.model.plusPotion
 import com.example.idlealchemist.model.afterDeleteAchievement
 import com.example.idlealchemist.model.afterTap
 import com.example.idlealchemist.model.afterTick
+import com.example.idlealchemist.model.owns
 import com.example.idlealchemist.model.withAchievements
 import com.example.idlealchemist.model.withUnlocks
 import kotlin.time.TimeSource
@@ -303,6 +305,66 @@ class TrailProgressRepository(
         val status = mapContaining(stageNumber)?.statuses(profile.levels)?.get(stageNumber)
         val level = profile.levels[stageNumber]
         return stage.allowsPotions && status != StageStatus.LOCKED && level != null && !level.failed
+    }
+
+    /**
+     * Buys a wardrobe cosmetic, wearing it straight away like the mockup's unlock button.
+     *
+     * Essence is earned by clearing stages and shared with the shop's upgrades, so a cosmetic is
+     * only bought when the alchemist can still afford it.
+     *
+     * @param profileId Alchemist buying the cosmetic.
+     * @param itemId Cosmetic to buy (see [WardrobeItems]).
+     * @return Whether the purchase went through.
+     */
+    fun buyWardrobeItem(profileId: String, itemId: String): Boolean {
+        val item = WardrobeItems.byId(itemId) ?: return false
+        var bought = false
+
+        updateProfile(profileId) { profile ->
+            when {
+                profile.wardrobe.owns(item) -> profile
+
+                profile.availableEssence(progressionStages) < item.cost -> profile
+
+                else -> {
+                    bought = true
+                    profile.copy(
+                        wardrobe = profile.wardrobe.copy(
+                            owned = profile.wardrobe.owned + item.id,
+                            equipped = profile.wardrobe.equipped +
+                                (item.slot.name to item.id),
+                        ),
+                        essenceSpent = profile.essenceSpent + item.cost,
+                    )
+                }
+            }
+        }
+
+        return bought
+    }
+
+    /**
+     * Wears an owned cosmetic.
+     *
+     * @param profileId Alchemist changing outfit.
+     * @param itemId Cosmetic to wear; ignored when they do not own it.
+     */
+    fun equipWardrobeItem(profileId: String, itemId: String) {
+        val item = WardrobeItems.byId(itemId) ?: return
+
+        updateProfile(profileId) { profile ->
+            if (!profile.wardrobe.owns(item)) {
+                profile
+            } else {
+                profile.copy(
+                    wardrobe = profile.wardrobe.copy(
+                        equipped = profile.wardrobe.equipped +
+                            (item.slot.name to item.id),
+                    ),
+                )
+            }
+        }
     }
 
     /** A fresh attempt at [stage]: Head Start sparks and the alchemist's upgrades applied. */

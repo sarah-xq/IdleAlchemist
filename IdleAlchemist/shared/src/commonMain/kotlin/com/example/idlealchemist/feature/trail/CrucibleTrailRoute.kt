@@ -35,6 +35,8 @@ fun CrucibleTrailRoute(
     profile: AlchemistProfile,
     trailProgress: TrailProgressViewModel,
     onPlayStage: (Int) -> Unit,
+    /** Called with a new name when the player renames the alchemist on the profile card. */
+    onRenameAlchemist: (String) -> Unit = {},
     sendResult: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -44,6 +46,8 @@ fun CrucibleTrailRoute(
 
     val allProgress by trailProgress.progress.collectAsState()
     val levels = allProgress[profile.id]?.levels.orEmpty()
+    // The card's portrait and the header's Essence total both come from the saved progress.
+    val profileProgress = allProgress[profile.id] ?: ProfileProgress()
     val availableMaps = trailProgress.availableMaps
     // Observe the selected map ID so picking a map redraws the trail straight away.
     val currentMapId by trailProgress.currentMapId.collectAsState()
@@ -64,7 +68,9 @@ fun CrucibleTrailRoute(
             levels = levels,
             statuses = currentLevelMap.statuses(levels),
             // Spendable Essence across every map, matching the shop.
-            essenceCount = (allProgress[profile.id] ?: ProfileProgress()).availableEssence(trailProgress.progressionStages),
+            essenceCount = profileProgress.availableEssence(trailProgress.progressionStages),
+            wardrobe = profileProgress.wardrobe,
+            onRenameAlchemist = onRenameAlchemist,
             selectedStage = selectedStage,
             onStageSelected = { stage ->
                 selectedStageNumber = stage.number

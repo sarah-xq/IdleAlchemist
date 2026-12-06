@@ -17,19 +17,21 @@ import idlealchemist.shared.generated.resources.Res
 import idlealchemist.shared.generated.resources.nav_achievements
 import idlealchemist.shared.generated.resources.nav_shop
 import idlealchemist.shared.generated.resources.nav_trail
+import idlealchemist.shared.generated.resources.nav_wardrobe
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Displays navigation for the game's main screens: Trail, Achievements and Shop.
+ * Displays navigation for the game's main screens: Trail, Achievements, Shop and Wardrobe.
  *
- * Every account plays as one alchemist that is created automatically, so all three tabs are
+ * Every account plays as one alchemist that is created automatically, so all four tabs are
  * always available. Contact and the Academy Codex live in the top bar's ••• menu.
  *
  * @param currentRoute Destination currently displayed.
  * @param onTrail Called when the trail is selected.
  * @param onAchievements Called when achievements are selected.
  * @param onShop Called when the shop is selected.
+ * @param onWardrobe Called when the wardrobe is selected.
  * @param modifier Configuration applied to the navigation bar.
  */
 @Composable
@@ -38,6 +40,7 @@ fun SharedBottomNavigationBar(
     onTrail: () -> Unit,
     onAchievements: () -> Unit,
     onShop: () -> Unit,
+    onWardrobe: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavigationBar(
@@ -61,6 +64,12 @@ fun SharedBottomNavigationBar(
             icon = Res.drawable.nav_shop,
             label = "Shop",
             onClick = onShop,
+        )
+        Destination(
+            selected = currentRoute == AppRoute.Wardrobe,
+            icon = Res.drawable.nav_wardrobe,
+            label = "Wardrobe",
+            onClick = onWardrobe,
         )
     }
 }

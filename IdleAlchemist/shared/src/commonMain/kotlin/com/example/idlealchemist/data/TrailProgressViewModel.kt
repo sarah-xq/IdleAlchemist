@@ -86,4 +86,12 @@ class TrailProgressViewModel : ViewModel() {
 
     /** Buys the next level of an Essence upgrade; false when the alchemist can't afford it. */
     fun buyPerk(profileId: String, perkId: String): Boolean = repository.buyPerk(profileId, perkId)
+
+    /** Buys a wardrobe cosmetic with Essence and wears it; false when it can't be bought. */
+    fun buyWardrobeItem(profileId: String, itemId: String): Boolean =
+        repository.buyWardrobeItem(profileId, itemId)
+
+    /** Wears a wardrobe cosmetic the alchemist already owns. */
+    fun equipWardrobeItem(profileId: String, itemId: String) =
+        repository.equipWardrobeItem(profileId, itemId)
 }

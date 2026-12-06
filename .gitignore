@@ -1,0 +1,6 @@
+
+# Signing keys and packaged apps stay local (never commit a keystore or an APK/AAB).
+*.apk
+*.aab
+*.jks
+keystore

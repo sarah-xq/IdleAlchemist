@@ -2,6 +2,7 @@ package com.example.idlealchemist.data
 
 import com.example.idlealchemist.model.AlchemistProfile
 import com.example.idlealchemist.model.ProfileDraft
+import com.example.idlealchemist.model.alchemistNameProblem
 import com.example.idlealchemist.model.validateProfileDraft
 import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,15 @@ interface ProfileRepository {
      * @throws IllegalArgumentException If a required value is invalid.
      */
     fun createProfile(draft: ProfileDraft): AlchemistProfile
+
+    /**
+     * Renames an existing profile, keeping its ID, progress and wardrobe.
+     *
+     * @param profileId Stable identifier of the profile to rename.
+     * @param alias New name, trimmed before use.
+     * @return Whether the profile was found and the name was allowed.
+     */
+    fun renameProfile(profileId: String, alias: String): Boolean
 
     /**
      * Removes a profile from the shared collection.
@@ -106,6 +116,30 @@ class SessionProfileRepository(
         mutableProfiles.value = mutableProfiles.value.filterNot { profile ->
             profile.id == profileId
         }
+    }
+
+    /**
+     * Renames one profile in place. Names are validated with [alchemistNameProblem], so a blank
+     * or over-long name leaves the collection untouched.
+     *
+     * @param profileId Identifier of the profile to rename.
+     * @param alias New name exactly as typed.
+     * @return Whether a profile with that ID was renamed.
+     */
+    override fun renameProfile(profileId: String, alias: String): Boolean {
+        val normalized = alias.trim()
+        if (alchemistNameProblem(normalized) != null) return false
+
+        var renamed = false
+        mutableProfiles.value = mutableProfiles.value.map { profile ->
+            if (profile.id == profileId) {
+                renamed = true
+                profile.copy(alias = normalized)
+            } else {
+                profile
+            }
+        }
+        return renamed
     }
 
     override fun replaceAll(profiles: List<AlchemistProfile>) {
