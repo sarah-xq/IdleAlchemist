@@ -4,7 +4,9 @@ import com.example.idlealchemist.feature.wardrobe.Projected
 import com.example.idlealchemist.feature.wardrobe.WizardScale
 import com.example.idlealchemist.feature.wardrobe.Xf
 import com.example.idlealchemist.feature.wardrobe.buildPedestal
+import com.example.idlealchemist.feature.wardrobe.PortraitFrameCorners
 import com.example.idlealchemist.feature.wardrobe.buildWizard
+import com.example.idlealchemist.feature.wardrobe.portraitTransform
 import com.example.idlealchemist.feature.wardrobe.projectFacets
 import com.example.idlealchemist.model.WardrobeItem
 import com.example.idlealchemist.model.WardrobeItems
@@ -60,6 +62,34 @@ class WizardSceneTest {
                 left > 0f && right < stageWidth,
                 "${item.id} falls off the side (x=$left..$right)",
             )
+        }
+    }
+
+    @Test
+    fun portraitFrameHoldsEveryCosmetic() {
+        // The still portrait fits its canvas to this frame, so a cosmetic outside it would be
+        // cropped in the trail's profile card.
+        val transform = portraitTransform()
+        val corners = PortraitFrameCorners.map { corner -> transform.apply(corner) }
+        val minX = corners.minOf { corner -> corner.x }
+        val maxX = corners.maxOf { corner -> corner.x }
+        val minY = corners.minOf { corner -> corner.y }
+        val maxY = corners.maxOf { corner -> corner.y }
+        val minZ = corners.minOf { corner -> corner.z }
+        val maxZ = corners.maxOf { corner -> corner.z }
+
+        for (item in WardrobeItems.all) {
+            for (facet in buildWizard(starters + (item.slot to item))) {
+                for (point in listOf(facet.a, facet.b, facet.c)) {
+                    val moved = transform.apply(point)
+                    assertTrue(
+                        moved.x in minX..maxX &&
+                            moved.y in minY..maxY &&
+                            moved.z in minZ..maxZ,
+                        "${item.id} pokes outside the portrait frame at $moved",
+                    )
+                }
+            }
         }
     }
 

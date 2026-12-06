@@ -13,6 +13,7 @@ import com.example.idlealchemist.model.WardrobeSlot
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -585,7 +586,92 @@ private fun collect(
     out += Projected(listOf(pointA, pointB, pointC), depth, color)
 }
 
-private fun projectPoint(point: Vec3, width: Float, height: Float, focal: Float): Offset? {
+/**
+ * Fixed three-quarter turn used by the still portrait, so the hat, robe, staff and relic all read
+ * at once instead of the wizard facing the camera edge-on.
+ */
+internal const val PortraitSpin = 0.32f
+
+/** The model transform a portrait is drawn with. */
+internal fun portraitTransform(): Xf = Xf.Id.rotY(PortraitSpin)
+
+/**
+ * Model-space box the still portrait frames: wide enough for the staff of the tallest hat and tall
+ * enough for the mitre's floating shard.
+ *
+ * Framing against a constant box rather than the worn pieces' own bounds keeps every outfit the
+ * same size in the trail's avatar.
+ */
+internal val PortraitFrameCorners: List<Vec3> = buildList {
+    for (x in listOf(-1.15f, 1.15f)) {
+        for (y in listOf(-0.25f, 3.0f)) {
+            for (z in listOf(-1.15f, 1.15f)) {
+                add(Vec3(x, y, z))
+            }
+        }
+    }
+}
+
+/**
+ * Draws a still picture of [wizard], fitted to the whole canvas with a small margin.
+ *
+ * [PortraitFrameCorners] is projected through the same transform as the model to measure the
+ * frame, then the projected triangles are scaled uniformly into the canvas. Perspective
+ * projection keeps a convex box convex, so the frame's projected corners always enclose the
+ * wizard and nothing is clipped.
+ *
+ * @param wizard Wizard facets in model space.
+ * @param xf Transform applied to the model, normally [portraitTransform].
+ */
+internal fun DrawScope.drawWizardPortrait(wizard: List<Facet>, xf: Xf) {
+    val focal = (size.height / 2f) / TanHalfVerticalFov
+    val frame = PortraitFrameCorners.mapNotNull { corner ->
+        projectPoint(xf.apply(corner), size.width, size.height, focal)
+    }
+    if (frame.size < 4) return
+
+    val projected = ArrayList<Projected>(wizard.size)
+    projectFacets(wizard, xf, size.width, size.height, projected)
+    if (projected.isEmpty()) return
+
+    val left = frame.minOf { point -> point.x }
+    val right = frame.maxOf { point -> point.x }
+    val top = frame.minOf { point -> point.y }
+    val bottom = frame.maxOf { point -> point.y }
+    val frameWidth = right - left
+    val frameHeight = bottom - top
+    if (frameWidth <= 0f || frameHeight <= 0f) return
+
+    // 0.94 leaves a small margin so the outline never touches the border.
+    val fit = min(size.width / frameWidth, size.height / frameHeight) * 0.94f
+    val centerX = (left + right) / 2f
+    val centerY = (top + bottom) / 2f
+
+    fun place(point: Offset): Offset = Offset(
+        x = size.width / 2f + (point.x - centerX) * fit,
+        y = size.height / 2f + (point.y - centerY) * fit,
+    )
+
+    projected.sortByDescending { triangle -> triangle.depth }
+
+    for (triangle in projected) {
+        val path = Path().apply {
+            val first = place(triangle.points[0])
+            moveTo(first.x, first.y)
+            val second = place(triangle.points[1])
+            lineTo(second.x, second.y)
+            val third = place(triangle.points[2])
+            lineTo(third.x, third.y)
+            close()
+        }
+
+        drawPath(path, triangle.color)
+        // Hairline seam filler, as on the stage: neighbouring facets can otherwise show gaps.
+        drawPath(path, triangle.color, style = Stroke(width = 1f))
+    }
+}
+
+internal fun projectPoint(point: Vec3, width: Float, height: Float, focal: Float): Offset? {
     val relative = point - Eye
     val depth = relative.dot(Forward)
     if (depth < 0.15f) return null

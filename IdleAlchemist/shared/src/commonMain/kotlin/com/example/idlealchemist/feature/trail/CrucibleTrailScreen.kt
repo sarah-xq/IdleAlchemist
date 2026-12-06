@@ -78,6 +78,9 @@ import com.example.idlealchemist.model.StageStatus
 import com.example.idlealchemist.model.earnedEssence
 import com.example.idlealchemist.model.isOpen
 import com.example.idlealchemist.model.TrailStage
+import com.example.idlealchemist.model.WardrobeSlot
+import com.example.idlealchemist.model.WardrobeState
+import com.example.idlealchemist.model.equippedItem
 import com.example.idlealchemist.model.goalProgress
 import com.example.idlealchemist.ui.AlchemistProfileCard
 import kotlinx.coroutines.delay
@@ -134,6 +137,10 @@ fun CrucibleTrailScreen(
     onPlayStage: (TrailStage) -> Unit,
     /** Spendable Essence shown in the header; defaults to this map's completed rewards. */
     essenceCount: Long? = null,
+    /** Outfit this alchemist wears; drives the still portrait on the profile card. */
+    wardrobe: WardrobeState = WardrobeState(),
+    /** Called with a new name when the player renames the alchemist from the profile card. */
+    onRenameAlchemist: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val stages = levelMap.levels
@@ -197,6 +204,10 @@ fun CrucibleTrailScreen(
                 ) {
                     item(key = "player-summary") {
                         AlchemistProfileCard(
+                            equipped = WardrobeSlot.entries.associateWith { slot ->
+                                wardrobe.equippedItem(slot)
+                            },
+                            onRename = onRenameAlchemist,
                             profile = profile,
                             modifier = Modifier.padding(bottom = 20.dp),
                         )

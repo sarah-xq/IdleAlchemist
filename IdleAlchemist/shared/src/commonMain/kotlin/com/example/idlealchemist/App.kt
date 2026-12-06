@@ -270,9 +270,18 @@ private fun GameContent(
             },
             entryProvider = entryProvider {
                 entry<AppRoute.CrucibleTrail> { route ->
+                    // Read the freshest copy so a rename on the trail shows straight away; the
+                    // back stack entry keeps the ID, which is what progress is saved under.
+                    val liveProfile = profiles.firstOrNull { profile ->
+                        profile.id == route.profile.id
+                    } ?: route.profile
+
                     CrucibleTrailRoute(
-                        profile = route.profile,
+                        profile = liveProfile,
                         trailProgress = trailProgress,
+                        onRenameAlchemist = { newName ->
+                            repository.renameProfile(liveProfile.id, newName)
+                        },
                         onPlayStage = { stageNumber ->
                             navigateTo(
                                 backStack = backStack,
