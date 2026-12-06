@@ -11,7 +11,8 @@ import kotlinx.serialization.Transient
  * @property lastStage Stage most recently played, which shop potions boost.
  * Null until the first stage is played.
  * @property perks Essence upgrades owned, as levels keyed by perk ID (see [EssencePerks]).
- * @property essenceSpent Essence already spent on [perks].
+ * @property essenceSpent Essence already spent on [perks] and wardrobe cosmetics.
+ * @property wardrobe Cosmetics this alchemist owns and wears.
  */
 @Serializable
 data class ProfileProgress(
@@ -20,6 +21,7 @@ data class ProfileProgress(
     val lastStage: Int? = null,
     val perks: Map<String, Int> = emptyMap(),
     val essenceSpent: Long = 0,
+    val wardrobe: WardrobeState = WardrobeState(),
 )
 
 /**

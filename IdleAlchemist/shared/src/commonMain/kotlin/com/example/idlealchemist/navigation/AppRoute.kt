@@ -59,6 +59,10 @@ sealed class AppRoute : NavKey {
         val profile: AlchemistProfile,
     ) : AppRoute()
 
+    /** Opens the wizard wardrobe where cosmetics are unlocked and worn. */
+    @Serializable
+    data object Wardrobe : AppRoute()
+
     /** Opens the contact form. */
     @Serializable
     data object Contact : AppRoute()
@@ -116,6 +120,11 @@ val AppBackStackConfiguration = SavedStateConfiguration {
             subclass(
                 AppRoute.Shop::class,
                 AppRoute.Shop.serializer(),
+            )
+
+            subclass(
+                AppRoute.Wardrobe::class,
+                AppRoute.Wardrobe.serializer(),
             )
 
             subclass(
