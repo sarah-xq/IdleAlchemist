@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** "Baby with 17 arms" and the other Extra Hand achievements. */
+/** "Baby With 17 Arms" and the other Extra Hand achievements. */
 class ExtraHandAchievementTest {
 
     /** A stage's game after buying [hands] Extra Hands (with more than enough sparks). */

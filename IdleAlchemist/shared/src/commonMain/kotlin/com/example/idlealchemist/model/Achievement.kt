@@ -102,7 +102,7 @@ object Achievements {
         Achievement("many_hands", "Many Hands Make Light Work", "Buy 25 Extra Hands in total", Requirement.BuyExtraHands(25)),
         Achievement(
             "baby_17_arms",
-            "Baby with 17 arms",
+            "Baby With 17 Arms",
             "Buy 17 Extra Hand upgrades in a single stage",
             Requirement.ExtraHandsInOneStage(17),
         ),

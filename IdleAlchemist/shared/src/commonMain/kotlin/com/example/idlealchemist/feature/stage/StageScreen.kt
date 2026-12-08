@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.idlealchemist.model.LevelProgress
 import com.example.idlealchemist.model.TrailStage
+import com.example.idlealchemist.feature.tutorial.tutorialTarget
+import com.example.idlealchemist.model.TutorialTarget
 import com.example.idlealchemist.ui.screens.ClickerPage
 
 /**
@@ -83,7 +85,8 @@ fun StageScreen(
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp)
-                .padding(top = 10.dp),
+                .padding(top = 10.dp)
+                .tutorialTarget(TutorialTarget.StageGoals),
         )
 
         ClickerPage(

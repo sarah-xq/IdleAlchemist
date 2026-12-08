@@ -27,6 +27,8 @@ import com.example.idlealchemist.model.afterBuyExtraClick
 import com.example.idlealchemist.model.afterBuyExtraHand
 import com.example.idlealchemist.model.Potions
 import com.example.idlealchemist.model.withAwarded
+import com.example.idlealchemist.model.seenTutorials
+import com.example.idlealchemist.model.Tutorials
 import com.example.idlealchemist.model.countedDown
 import com.example.idlealchemist.model.plusPotion
 import com.example.idlealchemist.model.afterDeleteAchievement
@@ -198,6 +200,20 @@ class TrailProgressRepository(
             )
         }
     }
+
+    /**
+     * Remembers that the alchemist finished or skipped a guided tour, so it isn't shown again.
+     *
+     * @param tutorialId ID of the tour (see [Tutorials]).
+     */
+    fun markTutorialSeen(profileId: String, tutorialId: String) =
+        updateProfile(profileId) { profile ->
+            profile.copy(tutorialsSeen = profile.seenTutorials() + tutorialId)
+        }
+
+    /** Shows every guided tour again, the next time the player reaches each screen. */
+    fun replayTutorials(profileId: String) =
+        updateProfile(profileId) { profile -> profile.copy(tutorialsSeen = emptySet()) }
 
     /**
      * Awards achievements earned outside the stages, such as global leaderboard places, to every

@@ -38,6 +38,8 @@ fun OverflowMenu(
     onCodex: () -> Unit,
     onContact: () -> Unit,
     onSignOut: (() -> Unit)?,
+    /** Replays the guided tours; null hides the item (no alchemist yet). */
+    onReplayTutorial: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -68,6 +70,15 @@ fun OverflowMenu(
                     onContact()
                 },
             )
+            if (onReplayTutorial != null) {
+                DropdownMenuItem(
+                    text = { Text("Show tutorial") },
+                    onClick = {
+                        expanded = false
+                        onReplayTutorial()
+                    },
+                )
+            }
             if (onSignOut != null) {
                 HorizontalDivider()
                 DropdownMenuItem(

@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.idlealchemist.navigation.AppRoute
+import com.example.idlealchemist.feature.tutorial.tutorialTarget
+import com.example.idlealchemist.model.TutorialTarget
 import idlealchemist.shared.generated.resources.Res
 import idlealchemist.shared.generated.resources.nav_achievements
 import idlealchemist.shared.generated.resources.nav_shop
@@ -58,18 +60,21 @@ fun SharedBottomNavigationBar(
             icon = Res.drawable.nav_achievements,
             label = "Achievements",
             onClick = onAchievements,
+            target = TutorialTarget.NavAchievements,
         )
         Destination(
             selected = currentRoute is AppRoute.Shop,
             icon = Res.drawable.nav_shop,
             label = "Shop",
             onClick = onShop,
+            target = TutorialTarget.NavShop,
         )
         Destination(
             selected = currentRoute == AppRoute.Wardrobe,
             icon = Res.drawable.nav_wardrobe,
             label = "Wardrobe",
             onClick = onWardrobe,
+            target = TutorialTarget.NavWardrobe,
         )
     }
 }
@@ -90,8 +95,11 @@ private fun RowScope.Destination(
     icon: DrawableResource,
     label: String,
     onClick: () -> Unit,
+    target: TutorialTarget? = null,
 ) {
     NavigationBarItem(
+        // Lets the guided tour spotlight this tab.
+        modifier = if (target != null) Modifier.tutorialTarget(target) else Modifier,
         selected = selected,
         onClick = onClick,
         icon = {

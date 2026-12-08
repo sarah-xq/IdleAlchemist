@@ -15,6 +15,8 @@ import kotlinx.serialization.Transient
  * @property activePotions Potions bought in the shop. They belong to the alchemist, so they work
  * in every stage, and their time only runs while playing a stage that allows potions.
  * @property wardrobe Cosmetics this alchemist owns and wears.
+ * @property tutorialsSeen IDs of the guided tours finished or skipped, or null before any record
+ * exists (see [seenTutorials]).
  */
 @Serializable
 data class ProfileProgress(
@@ -25,6 +27,7 @@ data class ProfileProgress(
     val essenceSpent: Long = 0,
     val activePotions: List<ActivePotion> = emptyList(),
     val wardrobe: WardrobeState = WardrobeState(),
+    val tutorialsSeen: Set<String>? = null,
 )
 
 /**
