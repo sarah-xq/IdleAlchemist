@@ -157,15 +157,15 @@ class TrailProgressRepositoryTest {
     }
 
     @Test
-    fun shopPotionBoostsTheLastStagePlayed() {
+    fun shopPotionBelongsToTheAlchemist() {
         assertEquals(1, repository.shopStage("a"))
 
         tap(stageNumber = 1, times = 3)
         tap(stageNumber = 2, times = 1)
         repository.buyPotion("a", "double_tap")
 
-        assertTrue(levels()[1]?.game?.activePotions.orEmpty().isEmpty())
-        assertEquals("double_tap", levels()[2]?.game?.activePotions?.single()?.potionId)
+        // Potions work in every stage, so they are kept on the alchemist, not on one stage.
+        assertEquals("double_tap", repository.progress.value.getValue("a").activePotions.single().potionId)
         assertTrue("potion_taster" in achievements().owned)
 
         tap(stageNumber = 2, times = 1)

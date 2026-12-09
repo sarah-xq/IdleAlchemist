@@ -77,6 +77,8 @@ import com.example.idlealchemist.model.LevelProgress
 import com.example.idlealchemist.model.StageStatus
 import com.example.idlealchemist.model.earnedEssence
 import com.example.idlealchemist.model.isOpen
+import com.example.idlealchemist.feature.tutorial.tutorialTarget
+import com.example.idlealchemist.model.TutorialTarget
 import com.example.idlealchemist.model.TrailStage
 import com.example.idlealchemist.model.WardrobeSlot
 import com.example.idlealchemist.model.WardrobeState
@@ -587,7 +589,8 @@ fun CrucibleTrailScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .onSizeChanged { size -> headerHeight = with(density) { size.height.toDp() } },
+                .onSizeChanged { size -> headerHeight = with(density) { size.height.toDp() } }
+                .tutorialTarget(TutorialTarget.TrailHeader),
         )
 
         // Toast Notification Overlay

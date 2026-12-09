@@ -12,7 +12,11 @@ import kotlinx.serialization.Transient
  * Null until the first stage is played.
  * @property perks Essence upgrades owned, as levels keyed by perk ID (see [EssencePerks]).
  * @property essenceSpent Essence already spent on [perks] and wardrobe cosmetics.
+ * @property activePotions Potions bought in the shop. They belong to the alchemist, so they work
+ * in every stage, and their time only runs while playing a stage that allows potions.
  * @property wardrobe Cosmetics this alchemist owns and wears.
+ * @property tutorialsSeen IDs of the guided tours finished or skipped, or null before any record
+ * exists (see [seenTutorials]).
  */
 @Serializable
 data class ProfileProgress(
@@ -21,7 +25,9 @@ data class ProfileProgress(
     val lastStage: Int? = null,
     val perks: Map<String, Int> = emptyMap(),
     val essenceSpent: Long = 0,
+    val activePotions: List<ActivePotion> = emptyList(),
     val wardrobe: WardrobeState = WardrobeState(),
+    val tutorialsSeen: Set<String>? = null,
 )
 
 /**
@@ -48,9 +54,14 @@ data class ProfileAchievements(
     @Transient val notice: UnlockNotice? = null,
 )
 
-/** Every stage's counters added together. */
-fun ProfileProgress.totalStats(): GameStats =
-    levels.values.map { it.game.stats }.fold(GameStats()) { total, stats ->
+/**
+ * Every stage's counters added together, plus records that keep the best single stage (most
+ * Extra Hands, most sparks brewed) and the furthest stage completed. Debug-map stages don't count
+ * toward the stage records.
+ */
+fun ProfileProgress.totalStats(): GameStats {
+    val realLevels = levels.filterKeys { it < FirstDebugStageNumber }
+    val summed = levels.values.map { it.game.stats }.fold(GameStats()) { total, stats ->
         GameStats(
             manualClicks = total.manualClicks + stats.manualClicks,
             brewed = total.brewed + stats.brewed,
@@ -58,8 +69,16 @@ fun ProfileProgress.totalStats(): GameStats =
             extraClicksBought = total.extraClicksBought + stats.extraClicksBought,
             potionsUsed = total.potionsUsed + stats.potionsUsed,
             alembicsBuilt = total.alembicsBuilt + stats.alembicsBuilt,
+            extraHandsBought = total.extraHandsBought + stats.extraHandsBought,
+            // A record for one stage, so it keeps the best stage rather than adding them up.
+            mostExtraHandsInOneStage = maxOf(total.mostExtraHandsInOneStage, stats.mostExtraHandsInOneStage),
         )
     }
+    return summed.copy(
+        furthestStage = realLevels.filterValues { it.completed }.keys.maxOrNull() ?: 0,
+        mostBrewedInOneStage = realLevels.values.maxOfOrNull { it.game.stats.brewed } ?: 0,
+    )
+}
 
 /**
  * The alchemist's achievements as a game state, so the achievement rules in

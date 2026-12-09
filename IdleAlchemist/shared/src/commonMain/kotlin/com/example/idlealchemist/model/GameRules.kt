@@ -52,10 +52,8 @@ fun GameState.afterBuyApprentice(): GameState =
  */
 fun GameState.afterBuyPotion(id: String): GameState {
     val potion = Potions.byId(id) ?: return this
-    val timeLeft = activePotions.firstOrNull { it.potionId == id }?.secondsLeft ?: 0
     return copy(
-        activePotions = activePotions.filterNot { it.potionId == id } +
-                ActivePotion(id, timeLeft + potion.durationSeconds),
+        activePotions = activePotions.plusPotion(potion),
         stats = stats.copy(potionsUsed = stats.potionsUsed + 1)
     )
 }
@@ -65,9 +63,7 @@ fun GameState.afterTick(): GameState {
     return copy(
         points = points + auto,
         stats = stats.copy(brewed = stats.brewed + auto),
-        activePotions = activePotions
-            .map { it.copy(secondsLeft = it.secondsLeft - 1) }
-            .filter { it.secondsLeft > 0 },
+        activePotions = activePotions.countedDown(),
         unlockNotice = unlockNotice?.let {
             if (it.secondsLeft <= 1) null else it.copy(secondsLeft = it.secondsLeft - 1)
         }
@@ -108,5 +104,9 @@ fun GameState.afterBuyExtraHand(): GameState =
     if (points < extraHandPrice) this else copy(
         points = points - extraHandPrice,
         extraHandCost = extraHandCost + (extraHandCost * GrowthFactorExtraHand).roundToInt(),
-        extraHandCount = extraHandCount + 1
+        extraHandCount = extraHandCount + 1,
+        stats = stats.copy(
+            extraHandsBought = stats.extraHandsBought + 1,
+            mostExtraHandsInOneStage = maxOf(stats.mostExtraHandsInOneStage, stats.extraHandsBought + 1),
+        ),
     )

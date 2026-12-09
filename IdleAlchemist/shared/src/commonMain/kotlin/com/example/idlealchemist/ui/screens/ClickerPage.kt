@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.idlealchemist.model.GameState
+import com.example.idlealchemist.feature.tutorial.tutorialTarget
+import com.example.idlealchemist.model.TutorialTarget
 import com.example.idlealchemist.ui.components.ActivePotionsRow
 import com.example.idlealchemist.ui.components.ApprenticeUpgrade
 import com.example.idlealchemist.ui.components.ClickArea
@@ -168,11 +170,11 @@ fun ClickerPage(
                 .fillMaxHeight()
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            DisplayCurrentPoints(state.points, state.autoGain)
+            DisplayCurrentPoints(state.points, state.autoGain, Modifier.tutorialTarget(TutorialTarget.SparksCounter))
 
             // The cauldron area has a fixed height; unlock banners and active potions float over
             // its top edge instead of taking space from it, so the cauldron never changes size.
-            Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.Cauldron)) {
                 ClickArea(clickPower = state.clickGain, onClick = onTap)
                 Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
                     state.unlockNotice?.takeIf { showUnlockBanner }?.let {
@@ -196,7 +198,7 @@ fun ClickerPage(
                     modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                 )
             }
-            LazyColumn(modifier = Modifier.weight(1f)) {
+            LazyColumn(modifier = Modifier.weight(1f).tutorialTarget(TutorialTarget.Upgrades)) {
                 items(upgrades, key = { it.id }) { upgrade ->
                     UpgradeCard(
                         icon = painterResource(upgrade.icon),

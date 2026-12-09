@@ -44,15 +44,17 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * Shop screen with two sections:
- * - **Potions**: temporary boosts for the current stage, "bought" with a mock Google Pay checkout.
+ * - **Potions**: temporary boosts that work in every stage allowing them, "bought" with a mock
+ *   Google Pay checkout. Their time only runs while playing such a stage.
  *   The potion is only handed out (through [onBuy]) when the fake payment succeeds.
  * - **Essence**: permanent upgrades for the alchemist, paid with the Essence earned by clearing
  *   stages. Shown only when [onBuyPerk] is provided.
  *
- * @param state Game of the stage that potions boost.
+ * @param state Game whose active potions are shown (the alchemist's potions).
  * @param onBuy Called with a potion ID once its mock payment succeeds.
- * @param subtitle Says which stage potions boost.
- * @param potionsAllowed False on stages with the "no potions" restriction: potions can't be bought.
+ * @param subtitle Says where potions work.
+ * @param potionsPausedHere True when the last stage played bans potions: potions can still be
+ * bought, and their time is saved for the next stage that allows them.
  * @param essenceAvailable Essence the alchemist can spend.
  * @param perks Essence upgrades owned, as levels keyed by perk ID.
  * @param onBuyPerk Called with a perk ID to buy its next level; null hides the Essence section.
@@ -63,7 +65,7 @@ fun ShopScreen(
     state: GameState,
     onBuy: (potionId: String) -> Unit,
     subtitle: String = "Boost your brew",
-    potionsAllowed: Boolean = true,
+    potionsPausedHere: Boolean = false,
     essenceAvailable: Long = 0,
     perks: Map<String, Int> = emptyMap(),
     onBuyPerk: ((perkId: String) -> Unit)? = null,
@@ -103,7 +105,7 @@ fun ShopScreen(
             }
 
             if (selectedTab == 0 || !showEssence) {
-                PotionList(state = state, potionsAllowed = potionsAllowed, onSelect = { pendingId = it })
+                PotionList(state = state, pausedHere = potionsPausedHere, onSelect = { pendingId = it })
             } else {
                 EssenceList(
                     essenceAvailable = essenceAvailable,
@@ -130,7 +132,7 @@ fun ShopScreen(
 
 /** Paid section: potions bought with the mock Google Pay checkout. */
 @Composable
-private fun PotionList(state: GameState, potionsAllowed: Boolean, onSelect: (potionId: String) -> Unit) {
+private fun PotionList(state: GameState, pausedHere: Boolean, onSelect: (potionId: String) -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(Potions.all) { potion ->
             val active = state.activePotions.firstOrNull { it.potionId == potion.id }
@@ -139,14 +141,10 @@ private fun PotionList(state: GameState, potionsAllowed: Boolean, onSelect: (pot
                 name = potion.name,
                 description = potion.description,
                 price = formatPrice(potion.priceCents),
-                actionLabel = when {
-                    !potionsAllowed -> "Locked"
-                    active != null -> "Refill"
-                    else -> "Buy"
+                actionLabel = if (active != null) "Refill" else "Buy",
+                statusText = active?.let {
+                    if (pausedHere) "Saved: ${it.secondsLeft}s (paused here)" else "Active: ${it.secondsLeft}s left"
                 },
-                statusText = if (!potionsAllowed) "Not allowed in this stage"
-                    else active?.let { "Active: ${it.secondsLeft}s left" },
-                enabled = potionsAllowed,
                 onClick = { onSelect(potion.id) }
             )
         }
