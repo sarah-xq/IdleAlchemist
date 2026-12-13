@@ -28,6 +28,10 @@ data class GameStats(
     val mostExtraHandsInOneStage: Int = 0,
     val furthestStage: Int = 0,
     val mostBrewedInOneStage: Int = 0,
+    /** Essence upgrades at their final level; filled in from the alchemist's perks. */
+    val upgradesMaxed: Int = 0,
+    /** Wardrobe pieces bought with Essence; filled in from the alchemist's wardrobe. */
+    val wardrobeCollected: Int = 0,
 )
 
 /** Short "achievement unlocked" message shown on the clicker page. */
@@ -58,6 +62,10 @@ data class GameState(
     val discountPercent: Int = 0,
     /** True in stages with the "no potions" restriction: potion boosts do nothing. */
     val potionsBlocked: Boolean = false,
+    /** Extra percent of all sparks from the Essence Infusion upgrade. */
+    val bonusPercent: Int = 0,
+    /** Extra sparks per second per Alembic from the Master Alembics upgrade. */
+    val bonusAlembicPower: Int = 0,
     /** Stage this game belongs to (0 outside the trail); later stages unlock [StageUpgrades]. */
     val stageNumber: Int = 0,
     val alembicCount: Int = 0,
@@ -78,11 +86,19 @@ data class GameState(
     /** Sparks per second from apprentices and alembics after upgrades and potion effects. */
     val autoGain: Int get() = withBellows(brewingPerSecond)
 
-    /** Apprentice and alembic brewing per second, before Ember Bellows. */
+    /** Apprentice and alembic brewing per second, before Ember Bellows and Essence Infusion. */
     private val brewingPerSecond: Int
-        get() = (apprenticeCount * (1 + bonusApprenticePower) + alembicCount * AlembicSparksPerSecond) * autoMultiplier()
+        get() = (apprenticeCount * (1 + bonusApprenticePower) +
+            alembicCount * (AlembicSparksPerSecond + bonusAlembicPower)) * autoMultiplier()
 
-    private fun withBellows(sparks: Int): Int = sparks * (100 + bellowsLevel * BellowsPercentPerLevel) / 100
+    /**
+     * Applies Ember Bellows and Essence Infusion. Worked out in Long and capped, so late-game
+     * multipliers can never wrap a gain around to a negative number.
+     */
+    private fun withBellows(sparks: Int): Int {
+        val bellows = sparks.toLong() * (100 + bellowsLevel * BellowsPercentPerLevel) / 100
+        return (bellows * (100 + bonusPercent) / 100).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    }
 
     /** What the next Stronger Grip upgrade actually costs, after discounts. */
     val stirPrice: Int get() = discounted(extraClickCost)
@@ -114,11 +130,19 @@ data class GameState(
     /** Points received from Clicks after a potion effect. */
     private fun clickMultiplier(): Int = if (potionsBlocked) 1 else activePotions.fold(1) { total, active ->
         val effect = Potions.byId(active.potionId)?.effect
-        if (effect is PotionEffect.ClickMultiplier) total * effect.factor else total
+        when (effect) {
+            is PotionEffect.ClickMultiplier -> total * effect.factor
+            is PotionEffect.AllMultiplier -> total * effect.factor
+            else -> total
+        }
     }
     /** Points received from apprentices after a potion effect. */
     private fun autoMultiplier(): Int = if (potionsBlocked) 1 else activePotions.fold(1) { total, active ->
         val effect = Potions.byId(active.potionId)?.effect
-        if (effect is PotionEffect.AutoMultiplier) total * effect.factor else total
+        when (effect) {
+            is PotionEffect.AutoMultiplier -> total * effect.factor
+            is PotionEffect.AllMultiplier -> total * effect.factor
+            else -> total
+        }
     }
 }
