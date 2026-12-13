@@ -64,6 +64,9 @@ import com.example.idlealchemist.ui.screens.MessageDetailScreen
 import com.example.idlealchemist.ui.screens.MessagesScreen
 import com.example.idlealchemist.ui.screens.ShopScreen
 import com.example.idlealchemist.ui.LocalProfileRepository
+import com.example.idlealchemist.audio.BackgroundMusic
+import com.example.idlealchemist.model.MusicTrack
+import com.example.idlealchemist.model.totalStats
 import com.example.idlealchemist.model.leaderboardStatsOf
 import com.example.idlealchemist.ui.ProfileRepositoryProvider
 import kotlin.collections.get
@@ -164,6 +167,11 @@ private fun GameContent(
     val trailProfile = previousTrailProfile
         ?: profiles.lastOrNull()
 
+    // Background music: the quietest track, rising as the alchemist's manual clicks pass the
+    // achievement thresholds. It plays on every screen, from the first launch.
+    val musicProgress = trailProfile?.let { profile -> allProgress[profile.id] } ?: ProfileProgress()
+    val musicTrack = MusicTrack.forClicks(musicProgress.totalStats().manualClicks)
+
     val title = when (currentRoute) {
         is AppRoute.CrucibleTrail -> "Crucible Trail"
         is AppRoute.Stage -> "Stage ${currentRoute.stageNumber}"
@@ -186,6 +194,8 @@ private fun GameContent(
         is AppRoute.Stage -> Tutorials.Stage
         else -> null
     }?.takeIf { tutorial -> trailProfile != null && tutorialProgress.shouldShow(tutorial) }
+
+    BackgroundMusic(track = musicTrack)
 
     CompositionLocalProvider(LocalTutorialTargets provides tutorialTargets) {
         Box(Modifier.fillMaxSize()) {
