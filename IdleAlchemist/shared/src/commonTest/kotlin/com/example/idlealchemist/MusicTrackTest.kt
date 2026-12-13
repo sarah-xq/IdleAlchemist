@@ -10,16 +10,16 @@ class MusicTrackTest {
     @Test
     fun startsOnTheQuietestTrack() {
         assertEquals(MusicTrack.Harp, MusicTrack.forClicks(0))
-        assertEquals(MusicTrack.Harp, MusicTrack.forClicks(999))
+        assertEquals(MusicTrack.Harp, MusicTrack.forClicks(99))
     }
 
     @Test
     fun eachThresholdRaisesTheTrack() {
-        assertEquals(MusicTrack.Theme, MusicTrack.forClicks(1_000))
-        assertEquals(MusicTrack.Theme, MusicTrack.forClicks(9_999))
-        assertEquals(MusicTrack.Bou, MusicTrack.forClicks(10_000))
-        assertEquals(MusicTrack.Bou, MusicTrack.forClicks(24_999))
-        assertEquals(MusicTrack.BodBou, MusicTrack.forClicks(25_000))
+        assertEquals(MusicTrack.Theme, MusicTrack.forClicks(100))
+        assertEquals(MusicTrack.Theme, MusicTrack.forClicks(999))
+        assertEquals(MusicTrack.Bou, MusicTrack.forClicks(1_000))
+        assertEquals(MusicTrack.Bou, MusicTrack.forClicks(4_999))
+        assertEquals(MusicTrack.BodBou, MusicTrack.forClicks(5_000))
         assertEquals(MusicTrack.BodBou, MusicTrack.forClicks(50_000))
     }
 

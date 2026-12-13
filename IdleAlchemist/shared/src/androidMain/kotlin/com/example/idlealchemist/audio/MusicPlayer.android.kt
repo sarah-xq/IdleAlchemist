@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.idlealchemist.model.MusicTrack
 import idlealchemist.shared.generated.resources.Res
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -23,6 +24,9 @@ actual fun rememberMusicPlayer(): MusicPlayer {
  *
  * The first play of a track copies it into the cache directory. A copy works whether or not the
  * packaged asset is compressed, which is not true of `AssetFileDescriptor`.
+ *
+ * A new track starts silently and fades in while the old one fades out. If the new track cannot
+ * start, the old one keeps playing, so the game never falls silent by accident.
  */
 private class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
     private var player: MediaPlayer? = null
@@ -31,17 +35,38 @@ private class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
     override suspend fun play(track: MusicTrack) {
         if (current == track && player?.isPlaying == true) return
 
-        stop()
-        runCatching {
-            val file = cachedFile(track)
-            player = MediaPlayer().apply {
-                setDataSource(file.absolutePath)
-                isLooping = true
-                setVolume(0.6f, 0.6f)
-                prepare()
-                start()
-            }
-            current = track
+        val old = player
+        val oldTrack = current
+        player = null
+        current = null
+
+        val started = try {
+            start(track)
+        } catch (e: CancellationException) {
+            player = old
+            current = oldTrack
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+
+        if (started == null) {
+            player = old
+            current = oldTrack
+            return
+        }
+
+        player = started
+        current = track
+
+        try {
+            crossfade(
+                setOldVolume = { volume -> old?.setVolume(volume * MusicVolume, volume * MusicVolume) },
+                setNewVolume = { volume -> started.setVolume(volume * MusicVolume, volume * MusicVolume) },
+            )
+        } finally {
+            runCatching { old?.stop() }
+            runCatching { old?.release() }
         }
     }
 
@@ -50,6 +75,18 @@ private class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
         runCatching { player?.release() }
         player = null
         current = null
+    }
+
+    /** A looping player for [track], started silent so the crossfade can raise it. */
+    private suspend fun start(track: MusicTrack): MediaPlayer {
+        val file = cachedFile(track)
+        return MediaPlayer().apply {
+            setDataSource(file.absolutePath)
+            isLooping = true
+            setVolume(0f, 0f)
+            prepare()
+            start()
+        }
     }
 
     /** The track as a file in the cache directory, written on first use. */
