@@ -27,6 +27,13 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Write Supabase keys for the web build
+        run: |
+          cat >> local.properties <<EOF
+          supabase.url=${{ secrets.SUPABASE_URL }}
+          supabase.anonKey=${{ secrets.SUPABASE_ANON_KEY }}
+          EOF
+
       - name: Build Kotlin/Wasm production bundle
         run: |
           chmod +x gradlew
