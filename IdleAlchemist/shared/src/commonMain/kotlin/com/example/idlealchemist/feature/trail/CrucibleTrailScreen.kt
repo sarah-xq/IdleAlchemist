@@ -1,5 +1,8 @@
 package com.example.idlealchemist.feature.trail
 
+import com.example.idlealchemist.model.at
+import com.example.idlealchemist.model.TrailRegion
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -122,6 +125,9 @@ private val ColorDustyAsh = Color(0xFF8E929E)
  * @param onStageSelected Called when a stage node is selected.
  * @param onDismissStage Called when the Tome modal is closed.
  * @param onPlayStage Called when an unlocked stage is played.
+ * @param regions Where each region sits when [levelMap] is the whole continuous trail: each is
+ * drawn in its own colours, the header follows the region on screen, and its name fades in as
+ * the player scrolls into it. Empty for a single region.
  * @param modifier Layout modifier.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -143,11 +149,15 @@ fun CrucibleTrailScreen(
     wardrobe: WardrobeState = WardrobeState(),
     /** Called with a new name when the player renames the alchemist from the profile card. */
     onRenameAlchemist: (String) -> Unit = {},
+    regions: List<TrailRegion> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val stages = levelMap.levels
-    // Frostpine Heights reuses the forest art with a snowy palette: icy sky, frosted trees, snow.
-    val frosty = levelMap.id == FrostpineMapId
+    // Each region is drawn in its own palette (Frostpine is snowy, Emberdeep fiery, and so on).
+    // A single map uses its own theme everywhere.
+    // Near a border the two regions' colours blend, so the trail never changes colour in a hard line.
+    val mapPalette = paletteOf(levelMap.theme)
+    fun paletteAtDp(y: Float): RegionPalette = blendedPaletteAt(regions, y, mapPalette)
     var toastMessage by remember { mutableStateOf<String?>(null) }
     var isListView by remember { mutableStateOf(false) }
     // The header floats over the trail and its height changes with the screen width (the title
@@ -157,6 +167,22 @@ fun CrucibleTrailScreen(
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
+
+    // The region in the middle of the screen drives the header and the title banner.
+    var viewportHeightPx by remember { mutableStateOf(0) }
+    val currentRegion by remember(regions) {
+        derivedStateOf {
+            val centerDp = with(density) { (scrollState.value + viewportHeightPx / 2).toDp().value }
+            regions.at(centerDp)
+        }
+    }
+    var bannerRegion by remember { mutableStateOf<TrailRegion?>(null) }
+    LaunchedEffect(currentRegion?.name) {
+        val region = currentRegion ?: return@LaunchedEffect
+        bannerRegion = region
+        delay(RegionBannerMillis)
+        if (bannerRegion == region) bannerRegion = null
+    }
 
     // Active (current) node
     val activeNode = stages.firstOrNull { statuses[it.number] == StageStatus.UNLOCKED }
@@ -183,7 +209,8 @@ fun CrucibleTrailScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(ColorAbyssalSlate),
+            .background(ColorAbyssalSlate)
+            .onSizeChanged { size -> viewportHeightPx = size.height },
     ) {
         if (isListView) {
             // Compact List View Mode
@@ -252,30 +279,20 @@ fun CrucibleTrailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(canvasHeight)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = if (frosty) {
-                                    listOf(
-                                        Color(0xFF050A14),
-                                        Color(0xFF0A1424),
-                                        Color(0xFF102036),
-                                        Color(0xFF142A44),
-                                        Color(0xFF0A1424),
-                                    )
-                                } else {
-                                    listOf(
-                                        Color(0xFF07040E),
-                                        Color(0xFF0E091B),
-                                        Color(0xFF130C24),
-                                        Color(0xFF18102E),
-                                        Color(0xFF0E091B),
-                                    )
-                                },
-                            ),
-                        ),
+                        .background(Brush.verticalGradient(colors = paletteOf(levelMap.theme).sky)),
                 ) {
                     // Layer 1: Background Pine Trees & Spores
                     Canvas(modifier = Modifier.fillMaxSize()) {
+                        // One sky down the whole trail: each region's own colours, fading into the next.
+                        if (regions.isNotEmpty()) {
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    *trailSkyStops(regions, canvasHeight.value),
+                                    startY = 0f,
+                                    endY = size.height,
+                                ),
+                            )
+                        }
                         // Pine Tree Silhouettes (Left and Right edges)
                         val random = Random(42)
                         // About one tree every 75dp of map, alternating sides.
@@ -291,12 +308,8 @@ fun CrucibleTrailScreen(
                             val scale = 0.75f + random.nextFloat() * 0.75f
                             val treeWidth = 120f * scale
                             val treeHeight = 190f * scale
-                            val fill = when {
-                                frosty && i % 3 == 0 -> Color(0xFF0B1B2E)
-                                frosty -> Color(0xFF1A3350)
-                                i % 3 == 0 -> Color(0xFF090512)
-                                else -> Color(0xFF120B24)
-                            }
+                            val palette = paletteAtDp(treeY.toDp().value)
+                            val fill = if (i % 3 == 0) palette.treeDark else palette.treeLight
 
                             val treePath = Path().apply {
                                 moveTo(treeX, treeY)
@@ -313,7 +326,7 @@ fun CrucibleTrailScreen(
                                 close()
                             }
                             drawPath(path = treePath, color = fill, alpha = 0.5f)
-                            if (frosty) {
+                            if (palette.snowCaps) {
                                 // Snow cap on the top tier.
                                 val capPath = Path().apply {
                                     moveTo(treeX, treeY)
@@ -330,12 +343,8 @@ fun CrucibleTrailScreen(
                             val sporeX = random.nextFloat() * canvasWidthPx
                             val sporeY = random.nextFloat() * canvasHeightPx
                             val radius = 3f + random.nextFloat() * 4f
-                            val color = when {
-                                frosty && i % 2 == 0 -> Color(0xFFEAF4FF) // snowflakes
-                                frosty -> ColorAetherCyan
-                                i % 2 == 0 -> ColorAetherCyan
-                                else -> ColorWitchHazel
-                            }
+                            val motes = paletteAtDp(sporeY.toDp().value)
+                            val color = if (i % 2 == 0) motes.moteA else motes.moteB
 
                             drawCircle(
                                 color = color.copy(alpha = 0.25f),
@@ -396,6 +405,9 @@ fun CrucibleTrailScreen(
                             }
                         }
                     }
+
+                    // Region names written across the trail where each region begins.
+                    regions.drop(1).forEach { region -> RegionBorderLabel(region) }
 
                     // Layer 3: Interactive Level Nodes & Cards
                     stages.forEach { stage ->
@@ -485,7 +497,10 @@ fun CrucibleTrailScreen(
                                         stage.isBoss -> "👑"
                                         else -> stage.roman
                                     },
-                                    fontSize = 20.sp,
+                                    // Numerals past 100 (CXXVIII) are long: shrink them to fit the node.
+                                    fontSize = nodeLabelSize(stage.roman, 20f).sp,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     fontWeight = FontWeight.Bold,
                                     color = contentColor,
                                 )
@@ -564,13 +579,16 @@ fun CrucibleTrailScreen(
             }
         }
 
-        // Layer 4: Fixed Top HUD Header
+        // Layer 4: Fixed Top HUD Header, naming the region in the middle of the screen.
+        val headerRegion = currentRegion
         TopFixedHUDHeader(
-            worldName = levelMap.worldName,
-            subtitle = if (levelMap.isOpen(levels)) {
-                levelMap.subtitle
-            } else {
-                "Locked · Defeat stage ${levelMap.unlockAfterStage} to enter"
+            worldName = headerRegion?.name ?: levelMap.worldName,
+            subtitle = when {
+                headerRegion != null && statuses[headerRegion.firstStage] == StageStatus.LOCKED ->
+                    "Locked · Clear stage ${headerRegion.firstStage - 1} to enter"
+                headerRegion != null -> headerRegion.subtitle
+                levelMap.isOpen(levels) -> levelMap.subtitle
+                else -> "Locked · Defeat stage ${levelMap.unlockAfterStage} to enter"
             },
             // Essence comes from completed stages' rewards; Sparks stay inside each stage.
             essenceCount = essenceCount ?: earnedEssence(stages, levels),
@@ -592,6 +610,14 @@ fun CrucibleTrailScreen(
                 .onSizeChanged { size -> headerHeight = with(density) { size.height.toDp() } }
                 .tutorialTarget(TutorialTarget.TrailHeader),
         )
+
+        // The name of the region just scrolled into, shown briefly under the header.
+        if (!isListView) {
+            RegionTitleBanner(
+                region = bannerRegion,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = headerHeight + 24.dp),
+            )
+        }
 
         // Toast Notification Overlay
         AnimatedVisibility(
@@ -847,7 +873,9 @@ private fun LevelMapNodeItem(
                         stage.isBoss -> "👑"
                         else -> stage.roman
                     },
-                    fontSize = 16.sp,
+                    fontSize = nodeLabelSize(stage.roman, 16f).sp,
+                    maxLines = 1,
+                    softWrap = false,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -956,6 +984,13 @@ private fun LevelMapNodeItem(
             }
         }
     }
+}
+
+/** Font size for a stage's Roman numeral inside its round node, smaller for long numerals. */
+private fun nodeLabelSize(roman: String, full: Float): Float = when {
+    roman.length <= 4 -> full
+    roman.length <= 6 -> full * 0.72f
+    else -> full * 0.58f
 }
 
 /** Header height assumed until it is first measured. */
