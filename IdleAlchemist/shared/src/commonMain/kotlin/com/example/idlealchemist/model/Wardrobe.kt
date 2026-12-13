@@ -32,6 +32,8 @@ enum class HatStyle {
     TALL_CROOKED,
     CROWN_MITRE,
     HOOD,
+    /** A gold crown ringed by floating $ signs: the Royal Bundle exclusive. */
+    FORTUNE_CROWN,
 }
 
 /** Staff head shapes the low-poly stage knows how to build. */
@@ -76,6 +78,8 @@ data class WardrobePalette(
  * @property hatStyle Silhouette built for hats.
  * @property staffHead Head built for staffs.
  * @property relicShape Shape built for relics.
+ * @property exclusive True for pieces that can't be bought with Essence, only unlocked by the
+ * Royal Alchemist Bundle; their [cost] is never charged.
  */
 data class WardrobeItem(
     val id: String,
@@ -89,6 +93,7 @@ data class WardrobeItem(
     val hatStyle: HatStyle = HatStyle.CLASSIC,
     val staffHead: StaffHead = StaffHead.ORB,
     val relicShape: RelicShape = RelicShape.ORB,
+    val exclusive: Boolean = false,
 )
 
 /** Everything sold in the wizard wardrobe, plus the outfit every alchemist starts with. */
@@ -305,13 +310,36 @@ object WardrobeItems {
         relicShape = RelicShape.LANTERN,
     )
 
+    /** Royal Alchemist Bundle exclusive: a gold crown ringed by floating gold $ signs. */
+    val FortuneCrown = WardrobeItem(
+        id = "hat_fortune_crown",
+        slot = WardrobeSlot.HATS,
+        name = "Crown of Fortune",
+        description = "A gold crown ringed by glittering $ signs. Royal Bundle exclusive.",
+        shortLabel = "Fortune Crown",
+        rarity = WardrobeRarity.MYTHIC,
+        // Never charged: exclusive pieces only come with the bundle.
+        cost = 9_999,
+        palette = WardrobePalette(primary = 0xFFE0A526, trim = 0xFFFFE066, accent = 0xFF3DDC84),
+        hatStyle = HatStyle.FORTUNE_CROWN,
+        exclusive = true,
+    )
+
     /** Every cosmetic, in the order the wardrobe lists them: by slot, cheapest first. */
     val all: List<WardrobeItem> = listOf(
-        NoviceHat, VoidCowl, AshenBrim, ArchmageMitre, HollowHood,
+        NoviceHat, VoidCowl, AshenBrim, ArchmageMitre, HollowHood, FortuneCrown,
         AcolyteRobes, VerdantRobes, StarweaverVestments, MoonlitRobes, GildedCoat,
         OakStaff, EmberwoodStaff, AirBattlestaff, VoidglassStaff,
         DewdropOrb, StarPhial, GrimoireTome, GraveLantern,
     )
+
+    /** Pieces sold for Essence: everything but the free starters and bundle exclusives. */
+    val essenceItems: List<WardrobeItem> by lazy {
+        all.filter { item -> item.id !in starterIds && !item.exclusive }
+    }
+
+    /** How many pieces are sold for Essence. */
+    val essenceItemCount: Int get() = essenceItems.size
 
     /** The outfit every alchemist owns without spending Essence. */
     val starterIds: Set<String> = setOf(
