@@ -163,6 +163,7 @@ class TrailProgressRepositoryTest {
         tap(stageNumber = 1, times = 3)
         tap(stageNumber = 2, times = 1)
         repository.buyPotion("a", "double_tap")
+        repository.drinkFromBag("a", "double_tap")
 
         // Potions work in every stage, so they are kept on the alchemist, not on one stage.
         assertEquals("double_tap", repository.progress.value.getValue("a").activePotions.single().potionId)

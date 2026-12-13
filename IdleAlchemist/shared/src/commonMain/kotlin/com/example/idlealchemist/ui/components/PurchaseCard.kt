@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.idlealchemist.theme.ClickerTheme
@@ -42,6 +43,8 @@ fun PurchaseCard(
     statusText: String? = null,
     /** False when it can't be bought yet (e.g. not enough Essence): the price button fades. */
     enabled: Boolean = true,
+    /** Full price before a discount, shown struck through above [price]; null when not on sale. */
+    originalPrice: String? = null,
 ) {
     val c = ClickerTheme.colors
     val colors = MaterialTheme.colorScheme
@@ -91,6 +94,14 @@ fun PurchaseCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(actionLabel, fontSize = 11.sp, color = ClickerTheme.colors.vellum)
+            if (originalPrice != null) {
+                Text(
+                    text = originalPrice,
+                    fontSize = 11.sp,
+                    color = c.vellum.copy(alpha = 0.7f),
+                    textDecoration = TextDecoration.LineThrough,
+                )
+            }
             Text(price, style = MaterialTheme.typography.labelLarge, color = c.gold)
         }
     }

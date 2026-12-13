@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
@@ -34,6 +36,7 @@ import org.jetbrains.compose.resources.painterResource
  * @param onAchievements Called when achievements are selected.
  * @param onShop Called when the shop is selected.
  * @param onWardrobe Called when the wardrobe is selected.
+ * @param shopHasNew Shows a "NEW" badge on the Shop tab when something was just unlocked there.
  * @param modifier Configuration applied to the navigation bar.
  */
 @Composable
@@ -44,6 +47,7 @@ fun SharedBottomNavigationBar(
     onShop: () -> Unit,
     onWardrobe: () -> Unit,
     modifier: Modifier = Modifier,
+    shopHasNew: Boolean = false,
 ) {
     NavigationBar(
         modifier = modifier.border(1.dp, MaterialTheme.colorScheme.outline),
@@ -68,6 +72,7 @@ fun SharedBottomNavigationBar(
             label = "Shop",
             onClick = onShop,
             target = TutorialTarget.NavShop,
+            badge = if (shopHasNew) "NEW" else null,
         )
         Destination(
             selected = currentRoute == AppRoute.Wardrobe,
@@ -96,6 +101,7 @@ private fun RowScope.Destination(
     label: String,
     onClick: () -> Unit,
     target: TutorialTarget? = null,
+    badge: String? = null,
 ) {
     NavigationBarItem(
         // Lets the guided tour spotlight this tab.
@@ -103,11 +109,19 @@ private fun RowScope.Destination(
         selected = selected,
         onClick = onClick,
         icon = {
-            Image(
-                painter = painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-            )
+            BadgedBox(
+                badge = {
+                    if (badge != null) {
+                        Badge(containerColor = MaterialTheme.colorScheme.tertiary) { Text(badge) }
+                    }
+                },
+            ) {
+                Image(
+                    painter = painterResource(icon),
+                    contentDescription = if (badge != null) "$label, $badge" else null,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         },
         label = {
             Text(

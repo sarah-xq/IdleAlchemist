@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.idlealchemist.model.TrailStage
+import com.example.idlealchemist.model.EssencePerks
+import com.example.idlealchemist.model.Potions
+import androidx.compose.runtime.remember
 import com.example.idlealchemist.theme.ClickerTheme
 import com.example.idlealchemist.ui.components.ChunkyButton
 import idlealchemist.shared.generated.resources.Res
@@ -55,6 +58,16 @@ fun StageCompleteDialog(
             textAlign = TextAlign.Center,
         )
         EssenceRewardBadge(stage.rewardEssence)
+        // Clearing a region boss can unlock upgrades and potions: point the player to the shop.
+        val newInShop = remember(stage.number) { unlockedBy(stage.number) }
+        if (newInShop.isNotEmpty()) {
+            Text(
+                text = "✦ New in the shop: ${newInShop.joinToString(", ")}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.cyan,
+                textAlign = TextAlign.Center,
+            )
+        }
         MessageWithLockBar(unlockMessage(stage, nextStage), lockProgress)
 
         ChunkyButton(
@@ -76,3 +89,8 @@ fun StageCompleteDialog(
 private fun unlockMessage(stage: TrailStage, nextStage: TrailStage?): String =
     if (nextStage != null) "You cleared ${stage.title}.\nUnlocked: Stage ${nextStage.number} · ${nextStage.title}"
     else "You cleared ${stage.title} and finished the Crucible Trail!"
+
+/** Names of the shop upgrades and potions that clearing stage [stageNumber] unlocks. */
+internal fun unlockedBy(stageNumber: Int): List<String> =
+    EssencePerks.all.filter { it.unlockAfterStage == stageNumber }.map { it.name } +
+        Potions.all.filter { it.unlockAfterStage == stageNumber }.map { it.name }

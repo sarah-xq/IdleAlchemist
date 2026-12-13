@@ -43,6 +43,10 @@ import com.example.idlealchemist.cloud.LocalLeaderboard
 import com.example.idlealchemist.feature.tutorial.LocalTutorialTargets
 import com.example.idlealchemist.feature.tutorial.TutorialOverlay
 import com.example.idlealchemist.feature.tutorial.TutorialTargets
+import com.example.idlealchemist.model.ownsRoyalBundle
+import com.example.idlealchemist.model.regionsCleared
+import com.example.idlealchemist.model.newShopItems
+import androidx.compose.runtime.LaunchedEffect
 import com.example.idlealchemist.model.Tutorials
 import com.example.idlealchemist.model.shouldShow
 import androidx.compose.runtime.CompositionLocalProvider
@@ -278,6 +282,8 @@ private fun GameContent(
                                 destination = AppRoute.Wardrobe,
                             )
                         },
+                        // Something unlocked on the trail is waiting in the shop.
+                        shopHasNew = tutorialProgress.newShopItems().isNotEmpty(),
                     )
                 },
             ) { innerPadding ->
@@ -366,6 +372,10 @@ private fun GameContent(
                                 ?: trailProgress.progressionStages.first()
                             val profileProgress = allProgress[route.profile.id] ?: ProfileProgress()
                             val stageGame = profileProgress.levels[stageNumber]?.game ?: GameState()
+                            // Items new since the last visit keep their NEW tag while the shop is open;
+                            // opening it clears the Shop tab's badge.
+                            val newItems = remember(route.profile.id) { profileProgress.newShopItems() }
+                            LaunchedEffect(route.profile.id) { trailProgress.markShopSeen(route.profile.id) }
 
                             ShopScreen(
                                 // Potions belong to the alchemist and work in every stage that allows them.
@@ -382,9 +392,20 @@ private fun GameContent(
                                 // Essence section: permanent upgrades paid with stage rewards.
                                 essenceAvailable = profileProgress.availableEssence(trailProgress.progressionStages),
                                 perks = profileProgress.perks,
+                                regionsCleared = profileProgress.levels.regionsCleared(),
+                                newItems = newItems,
                                 onBuyPerk = { perkId ->
                                     trailProgress.buyPerk(route.profile.id, perkId)
                                 },
+                                // Royal Bundle: potions kept in the bag to drink later, plus the Crown of Fortune.
+                                potionBag = profileProgress.potionBag,
+                                // A one-time starter deal: it leaves the shop once bought.
+                                onBuyBundle = if (profileProgress.ownsRoyalBundle()) {
+                                    null
+                                } else {
+                                    { trailProgress.buyRoyalBundle(route.profile.id) }
+                                },
+                                onDrink = { potionId -> trailProgress.drinkFromBag(route.profile.id, potionId) },
                             )
                         }
 
