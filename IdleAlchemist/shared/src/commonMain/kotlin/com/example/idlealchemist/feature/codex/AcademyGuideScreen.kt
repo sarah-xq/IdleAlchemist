@@ -1,28 +1,20 @@
 package com.example.idlealchemist.feature.codex
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.example.idlealchemist.platform.platformDetails
 
@@ -33,7 +25,7 @@ import com.example.idlealchemist.platform.platformDetails
  * @property description Explanation displayed beneath the heading.
  * @property formula Optional mathematical expression displayed separately.
  */
-private data class CodexEntry(
+internal data class CodexEntry(
     val title: String,
     val description: String,
     val formula: String? = null,
@@ -46,7 +38,7 @@ private data class CodexEntry(
  * @property introduction Optional explanation of the section's scope.
  * @property entries Ordered reference entries.
  */
-private data class CodexSection(
+internal data class CodexSection(
     val title: String,
     val introduction: String? = null,
     val entries: List<CodexEntry>,
@@ -249,142 +241,5 @@ fun AcademyCodexScreen(
                 )
             }
         }
-    }
-}
-
-/**
- * Displays the academy's introductory heading.
- */
-@Composable
-private fun AcademyIntroduction() {
-    val colors = MaterialTheme.colorScheme
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Surface(
-            color = colors.secondaryContainer,
-            contentColor = colors.onSecondaryContainer,
-            shape = MaterialTheme.shapes.small,
-        ) {
-            Text(
-                text = "ACADEMY REFERENCE",
-                modifier = Modifier.padding(
-                    horizontal = 14.dp,
-                    vertical = 10.dp,
-                ),
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-
-        Text(
-            text = "The Academy Codex",
-            style = MaterialTheme.typography.headlineLarge,
-            color = colors.onBackground,
-        )
-
-        Text(
-            text = "Study the workshop, understand the brewing theory, " +
-                    "and discover the tools behind your alchemical journey.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = colors.onSurfaceVariant,
-        )
-    }
-}
-
-/**
- * Displays a section of related academy reference entries.
- *
- * @param section Content and optional introductory explanation.
- * @param modifier Configuration applied to the section card.
- */
-@Composable
-private fun CodexSectionCard(
-    section: CodexSection,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, colors.outline, MaterialTheme.shapes.large),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surface,
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text = section.title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.primary,
-            )
-
-            section.introduction?.let { introduction ->
-                Text(
-                    text = introduction,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-
-            section.entries.forEachIndexed { index, entry ->
-                if (index > 0) {
-                    HorizontalDivider(
-                        color = colors.outline.copy(alpha = 0.25f),
-                    )
-                }
-
-                CodexEntryContent(entry = entry)
-            }
-        }
-    }
-}
-
-/**
- * Displays an explanation with an optional mathematical expression.
- *
- * @param entry Reference content to render.
- */
-@Composable
-private fun CodexEntryContent(
-    entry: CodexEntry,
-) {
-    val colors = MaterialTheme.colorScheme
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            text = entry.title,
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.onSurface,
-        )
-
-        entry.formula?.let { formula ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = colors.secondaryContainer,
-                contentColor = colors.onSecondaryContainer,
-                shape = MaterialTheme.shapes.small,
-            ) {
-                Text(
-                    text = formula,
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontFamily = FontFamily.Monospace,
-                )
-            }
-        }
-
-        Text(
-            text = entry.description,
-            style = MaterialTheme.typography.bodyLarge,
-            color = colors.onSurfaceVariant,
-        )
     }
 }
