@@ -279,6 +279,13 @@ class TrailProgressRepository(
         updateProfile(profileId) { profile -> profile.copy(tutorialsSeen = emptySet()) }
 
     /**
+     * Turns the background music on or off for one alchemist. The choice is saved with the rest
+     * of their progress, so it survives a restart.
+     */
+    fun setMusicMuted(profileId: String, muted: Boolean) =
+        updateProfile(profileId) { profile -> profile.copy(musicMuted = muted) }
+
+    /**
      * Awards achievements earned outside the stages, such as global leaderboard places, to every
      * alchemist of the account. Already-owned ones are left alone.
      *
