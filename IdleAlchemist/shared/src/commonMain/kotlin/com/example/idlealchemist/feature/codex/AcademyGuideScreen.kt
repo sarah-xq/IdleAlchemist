@@ -160,6 +160,10 @@ private val AcademySections = listOf(
                         "achievements, the leaderboard, and the rest of " +
                         "the gameplay.",
             ),
+            CodexEntry(
+                title = "Ian Clement",
+                description = "All of the game's music.",
+            ),
         ),
     ),
 )
