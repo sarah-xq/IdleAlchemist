@@ -218,6 +218,7 @@ class StageRulesTest {
         )
         repo.tapTimes(1, 1) // clears stage 1, a no-potions stage
         repo.buyPotion("a", "double_tap") // 30s
+        repo.drinkFromBag("a", "double_tap")
 
         repeat(10) { repo.tick("a", 1) }
 
@@ -234,6 +235,7 @@ class StageRulesTest {
         )
         repo.tapTimes(1, 1)
         repo.buyPotion("a", "double_tap")
+        repo.drinkFromBag("a", "double_tap")
         repeat(10) { repo.tick("a", 1) }
 
         repo.tapTimes(2, 1)
@@ -248,6 +250,7 @@ class StageRulesTest {
         val repo = repo(stage(1, StageGoal.Taps(1)), stage(2, StageGoal.BrewSparks(10_000)))
         repo.tapTimes(1, 1)
         repo.buyPotion("a", "double_tap") // bought while stage 1 was the last one played
+        repo.drinkFromBag("a", "double_tap")
 
         repo.tapTimes(2, 3)
 
@@ -258,6 +261,7 @@ class StageRulesTest {
     fun potionTimeOnlyRunsWhilePlaying() {
         val repo = repo(stage(1, StageGoal.BrewSparks(10_000)))
         repo.buyPotion("a", "double_tap")
+        repo.drinkFromBag("a", "double_tap")
 
         // No ticks: the player is on the map or in the shop.
         assertEquals(30, potions(repo).single().secondsLeft)
