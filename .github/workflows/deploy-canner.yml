@@ -10,6 +10,9 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: IdleAlchemist
 
     steps:
       - name: Checkout repository
@@ -18,18 +21,19 @@ jobs:
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          distribution: zulu
+          distribution: temurin
           java-version: 21
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Kotlin/Wasm production bundle
-        working-directory: IdleAlchemist
-        run: bash ./gradlew :webApp:wasmJsBrowserDistribution --no-daemon
+        run: |
+          chmod +x gradlew
+          ./gradlew :composeApp:wasmJsBrowserDistribution --no-daemon
 
       - name: Copy Canner project config into dist folder
-        run: cp canner.json IdleAlchemist/webApp/build/dist/wasmJs/productionExecutable/
+        run: cp canner.json composeApp/build/dist/wasmJs/productionExecutable/
 
       - name: Set up Node.js for Canner CLI
         uses: actions/setup-node@v4
@@ -37,7 +41,7 @@ jobs:
           node-version: 22
 
       - name: Deploy static bundle to Canner
-        working-directory: IdleAlchemist/webApp/build/dist/wasmJs/productionExecutable
+        working-directory: composeApp/build/dist/wasmJs/productionExecutable
         env:
           CANNER_TOKEN: ${{ secrets.CANNER_TOKEN }}
         run: npx @canner-ca/cli@latest deploy --follow
