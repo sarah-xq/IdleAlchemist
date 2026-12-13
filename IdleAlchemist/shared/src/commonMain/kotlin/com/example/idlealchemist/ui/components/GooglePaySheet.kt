@@ -40,9 +40,9 @@ import com.example.idlealchemist.theme.WitchHazel
 import com.example.idlealchemist.theme.WornLeather
 import kotlinx.coroutines.delay
 
-private val SheetInk = AgedVellum
-private val SheetGray = DustyAsh
-private val SheetLine = ForgedSteel
+internal val SheetInk = AgedVellum
+internal val SheetGray = DustyAsh
+internal val SheetLine = ForgedSteel
 private val SheetBlue = WitchHazel
 private val SheetGreen = AetherCyan
 
@@ -99,8 +99,8 @@ fun GooglePaySheet(
                         Text(price, color = SheetInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
                     Hairline()
-                    DetailRow("Pay with", "Visa \u2022\u2022\u2022\u2022 4242")
-                    DetailRow("Account", "you@example.com")
+                    GooglePayDetailRow("Pay with", "Visa \u2022\u2022\u2022\u2022 4242")
+                    GooglePayDetailRow("Account", "you@example.com")
                     Hairline()
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Total", color = SheetInk, fontWeight = FontWeight.Bold)
@@ -149,17 +149,4 @@ fun GooglePaySheet(
             }
         }
     }
-}
-
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = SheetGray, fontSize = 13.sp)
-        Text(value, color = SheetInk, fontSize = 13.sp)
-    }
-}
-
-@Composable
-private fun Hairline() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(SheetLine))
 }
