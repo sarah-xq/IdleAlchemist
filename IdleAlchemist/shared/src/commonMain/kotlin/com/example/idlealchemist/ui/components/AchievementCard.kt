@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.idlealchemist.ui.components.chunky
 import com.example.idlealchemist.model.AchievementStatus
+import com.example.idlealchemist.model.rewardText
 import com.example.idlealchemist.theme.ClickerTheme
 
 /**
@@ -69,6 +70,14 @@ fun AchievementCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(a.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                 Text(a.description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                // Some achievements hand out free potions, put in the shop's potion bag.
+                a.rewardText()?.let { reward ->
+                    Text(
+                        text = "Reward: $reward",
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                        color = c.gold,
+                    )
+                }
             }
             Text(
                 text = if (status.owned) "OWNED" else "LOCKED",

@@ -154,8 +154,19 @@ private val AcademySections = listOf(
         entries = listOf(
             CodexEntry(
                 title = "Project",
-                description = "Alchemical Clicker — an incremental " +
-                        "brewing workshop concept.",
+                description = "Idle Alchemist — an idle clicker adventure " +
+                        "inspired by Cookie Clicker and Candy Crush.",
+            ),
+            CodexEntry(
+                title = "Sarah Soucy",
+                description = "UI design and theming, the Crucible Trail " +
+                        "level map, and the wizard wardrobe.",
+            ),
+            CodexEntry(
+                title = "William Domingue-Fraser",
+                description = "Database and accounts, upgrades, " +
+                        "achievements, the leaderboard, and the rest of " +
+                        "the gameplay.",
             ),
         ),
     ),

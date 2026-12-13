@@ -1,5 +1,8 @@
 package com.example.idlealchemist.feature.trail
 
+import androidx.compose.runtime.remember
+import com.example.idlealchemist.model.continuousTrail
+import com.example.idlealchemist.model.DebugMapId
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -48,25 +51,24 @@ fun CrucibleTrailRoute(
     val levels = allProgress[profile.id]?.levels.orEmpty()
     // The card's portrait and the header's Essence total both come from the saved progress.
     val profileProgress = allProgress[profile.id] ?: ProfileProgress()
-    val availableMaps = trailProgress.availableMaps
-    // Observe the selected map ID so picking a map redraws the trail straight away.
-    val currentMapId by trailProgress.currentMapId.collectAsState()
-    val currentLevelMap = availableMaps.firstOrNull { it.id == currentMapId } ?: availableMaps.first()
+    // Every real region joined into one trail the player simply scrolls through (the debug map
+    // stays out of it). Built once: the regions never change while the app runs.
+    val (trail, regions) = remember(trailProgress) {
+        continuousTrail(trailProgress.availableMaps.filter { it.id != DebugMapId })
+    }
 
-    val selectedStage = currentLevelMap.levels.firstOrNull { stage ->
+    val selectedStage = trail.levels.firstOrNull { stage ->
         stage.number == selectedStageNumber
     }
 
     Box(modifier = modifier) {
         CrucibleTrailScreen(
             profile = profile,
-            levelMap = currentLevelMap,
-            availableMaps = availableMaps,
-            onSelectMap = { mapId ->
-                trailProgress.selectMap(mapId)
-            },
+            levelMap = trail,
+            regions = regions,
             levels = levels,
-            statuses = currentLevelMap.statuses(levels),
+            // One unbroken chain: each region opens when the stage before it is cleared.
+            statuses = trail.statuses(levels),
             // Spendable Essence across every map, matching the shop.
             essenceCount = profileProgress.availableEssence(trailProgress.progressionStages),
             wardrobe = profileProgress.wardrobe,

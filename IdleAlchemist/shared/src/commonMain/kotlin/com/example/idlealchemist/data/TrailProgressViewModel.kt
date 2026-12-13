@@ -43,6 +43,15 @@ class TrailProgressViewModel : ViewModel() {
     /** Remembers that the alchemist finished or skipped a guided tour. */
     fun markTutorialSeen(profileId: String, tutorialId: String) = repository.markTutorialSeen(profileId, tutorialId)
 
+    /** Gives the alchemist the Royal Alchemist Bundle after its mock payment. */
+    fun buyRoyalBundle(profileId: String) = repository.buyRoyalBundle(profileId)
+
+    /** Clears the shop's "NEW" badge once the alchemist has looked at the shop. */
+    fun markShopSeen(profileId: String) = repository.markShopSeen(profileId)
+
+    /** Drinks one potion from the alchemist's potion bag. */
+    fun drinkFromBag(profileId: String, potionId: String) = repository.drinkFromBag(profileId, potionId)
+
     /** Shows every guided tour again. */
     fun replayTutorials(profileId: String) = repository.replayTutorials(profileId)
 

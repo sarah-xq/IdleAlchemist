@@ -68,7 +68,10 @@ fun StageRoute(
         }
     }
 
-    val nextStage = currentStages.getOrNull(stageIndex + 1)
+    // The trail is continuous, so after a region's final boss the next stage is in the next region.
+    val allStages = trailProgress.progressionStages
+    val trailIndex = allStages.indexOfFirst { it.number == stageNumber }
+    val nextStage = if (trailIndex >= 0) allStages.getOrNull(trailIndex + 1) else currentStages.getOrNull(stageIndex + 1)
     val progress = levels[stageNumber] ?: LevelProgress()
 
     StageScreen(

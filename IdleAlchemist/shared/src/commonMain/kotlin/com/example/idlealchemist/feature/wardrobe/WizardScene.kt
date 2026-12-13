@@ -194,10 +194,15 @@ internal fun buildWizard(equipped: Map<WardrobeSlot, WardrobeItem?>): List<Facet
 
     // Hat: brim and band are shared, the crown depends on the style.
     val hatXf = Xf.Id.translate(0f, 1.94f, 0f)
-    cylinder(y0 = -0.03f, y1 = 0.03f, r0 = 0.56f, r1 = 0.54f, sides = 7, color = hatPrimary(hat), xf = hatXf)
-    cylinder(y0 = 0.02f, y1 = 0.12f, r0 = 0.30f, r1 = 0.28f, sides = 7, color = hatTrim(hat), xf = hatXf, capTop = false, capBottom = false)
+    // Every hat but the Crown of Fortune sits on a wide brim and band.
+    if (hat?.hatStyle != HatStyle.FORTUNE_CROWN) {
+        cylinder(y0 = -0.03f, y1 = 0.03f, r0 = 0.56f, r1 = 0.54f, sides = 7, color = hatPrimary(hat), xf = hatXf)
+        cylinder(y0 = 0.02f, y1 = 0.12f, r0 = 0.30f, r1 = 0.28f, sides = 7, color = hatTrim(hat), xf = hatXf, capTop = false, capBottom = false)
+    }
 
     when (hat?.hatStyle ?: HatStyle.CLASSIC) {
+        HatStyle.FORTUNE_CROWN -> fortuneCrown(hat, hatXf)
+
         HatStyle.CLASSIC -> cone(
             y0 = 0.08f,
             y1 = 0.76f,
@@ -318,6 +323,48 @@ internal fun buildWizard(equipped: Map<WardrobeSlot, WardrobeItem?>): List<Facet
             octahedron(Vec3(0f, 0.11f, 0f), 0.09f, relicBody, relicXf, glow = true)
         }
     }
+}
+
+/**
+ * The Royal Bundle's Crown of Fortune: a gold band with eight spikes, green gems on every other
+ * spike, and four gold $ signs floating around the head.
+ */
+private fun MutableList<Facet>.fortuneCrown(hat: WardrobeItem?, hatXf: Xf) {
+    cylinder(y0 = -0.02f, y1 = 0.20f, r0 = 0.27f, r1 = 0.29f, sides = 8, color = hatPrimary(hat), xf = hatXf, capTop = false, capBottom = false)
+    for (index in 0 until 8) {
+        val angle = (2.0 * PI * index / 8).toFloat()
+        cone(
+            y0 = 0.19f, y1 = 0.38f, r = 0.07f, sides = 4, color = hatPrimary(hat),
+            centerX = cos(angle) * 0.28f, centerZ = sin(angle) * 0.28f, xf = hatXf, capBottom = false,
+        )
+        if (index % 2 == 0) {
+            octahedron(Vec3(cos(angle) * 0.30f, 0.09f, sin(angle) * 0.30f), 0.045f, hatAccent(hat), hatXf, glow = true)
+        }
+    }
+    for (index in 0 until 4) {
+        val angle = (2.0 * PI * index / 4 + PI / 4).toFloat()
+        // Each sign faces outward from the head.
+        val signXf = Xf.Id
+            .rotY(PI.toFloat() / 2f - angle)
+            .translate(cos(angle) * 0.52f, 0.34f, sin(angle) * 0.52f)
+            .inside(hatXf)
+        dollarSign(hatTrim(hat), signXf)
+    }
+}
+
+/** A chunky "$" made of a few blocks (an S and a bar through it), facing +z before [xf]. */
+private fun MutableList<Facet>.dollarSign(color: Long, xf: Xf) {
+    val cell = 0.045f
+    val depth = 0.025f
+    // S strokes as (first column, last column, row), in a 4 x 5 grid; row 0 is the top.
+    val strokes = listOf(Triple(1, 3, 0), Triple(0, 0, 1), Triple(1, 2, 2), Triple(3, 3, 3), Triple(0, 2, 4))
+    for ((first, last, row) in strokes) {
+        val columns = last - first + 1
+        val centerX = ((first + last) / 2f - 1.5f) * cell
+        box(Vec3(centerX, (2 - row) * cell, 0f), Vec3(columns * cell, cell, depth), color, xf)
+    }
+    // The bar through the middle, poking out above and below the S.
+    box(Vec3(0f, 0f, 0.004f), Vec3(cell * 0.5f, cell * 6.4f, depth), color, xf)
 }
 
 private fun hatPrimary(hat: WardrobeItem?): Long = hat?.palette?.primary ?: 0xFF4A2E7A

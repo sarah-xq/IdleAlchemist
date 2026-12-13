@@ -15,6 +15,9 @@ import kotlinx.serialization.Transient
  * @property activePotions Potions bought in the shop. They belong to the alchemist, so they work
  * in every stage, and their time only runs while playing a stage that allows potions.
  * @property wardrobe Cosmetics this alchemist owns and wears.
+ * @property rewardsClaimed IDs of achievements whose free potions have already been given.
+ * @property shopSeen IDs of unlockable shop items already seen, so new ones can be flagged.
+ * @property potionBag Potions bought (in the shop or the Royal Bundle) but not yet drunk, by potion ID.
  * @property tutorialsSeen IDs of the guided tours finished or skipped, or null before any record
  * exists (see [seenTutorials]).
  */
@@ -28,6 +31,9 @@ data class ProfileProgress(
     val activePotions: List<ActivePotion> = emptyList(),
     val wardrobe: WardrobeState = WardrobeState(),
     val tutorialsSeen: Set<String>? = null,
+    val potionBag: Map<String, Int> = emptyMap(),
+    val shopSeen: Set<String> = emptySet(),
+    val rewardsClaimed: Set<String> = emptySet(),
 )
 
 /**
@@ -64,7 +70,8 @@ fun ProfileProgress.totalStats(): GameStats {
     val summed = levels.values.map { it.game.stats }.fold(GameStats()) { total, stats ->
         GameStats(
             manualClicks = total.manualClicks + stats.manualClicks,
-            brewed = total.brewed + stats.brewed,
+            // Capped: across 150 stages the sparks brewed can pass Int's limit.
+            brewed = (total.brewed.toLong() + stats.brewed).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             apprenticesHired = total.apprenticesHired + stats.apprenticesHired,
             extraClicksBought = total.extraClicksBought + stats.extraClicksBought,
             potionsUsed = total.potionsUsed + stats.potionsUsed,
@@ -77,6 +84,8 @@ fun ProfileProgress.totalStats(): GameStats {
     return summed.copy(
         furthestStage = realLevels.filterValues { it.completed }.keys.maxOrNull() ?: 0,
         mostBrewedInOneStage = realLevels.values.maxOfOrNull { it.game.stats.brewed } ?: 0,
+        upgradesMaxed = EssencePerks.all.count { perk -> perks.levelOf(perk) >= perk.maxLevel },
+        wardrobeCollected = WardrobeItems.essenceItems.count { item -> item.id in wardrobe.owned },
     )
 }
 

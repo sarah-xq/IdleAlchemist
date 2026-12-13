@@ -9,6 +9,9 @@ import com.example.idlealchemist.model.afterBuyStageUpgrade
 import com.example.idlealchemist.model.statuses
 import com.example.idlealchemist.model.withPerks
 import com.example.idlealchemist.model.levelOf
+import com.example.idlealchemist.model.regionsCleared
+import com.example.idlealchemist.model.newShopItems
+import com.example.idlealchemist.model.withAchievementRewards
 import com.example.idlealchemist.model.headStartSparks
 import com.example.idlealchemist.model.evaluated
 import com.example.idlealchemist.model.afterSecond
@@ -26,6 +29,9 @@ import com.example.idlealchemist.model.afterBuyApprentice
 import com.example.idlealchemist.model.afterBuyExtraClick
 import com.example.idlealchemist.model.afterBuyExtraHand
 import com.example.idlealchemist.model.Potions
+import com.example.idlealchemist.model.Potion
+import com.example.idlealchemist.model.RoyalBundle
+import com.example.idlealchemist.model.ownsRoyalBundle
 import com.example.idlealchemist.model.withAwarded
 import com.example.idlealchemist.model.seenTutorials
 import com.example.idlealchemist.model.Tutorials
@@ -157,15 +163,72 @@ class TrailProgressRepository(
     }
 
     /**
-     * Drinks a potion bought in the shop. Potions belong to the alchemist, not to one stage:
-     * they work in every stage that allows potions, and their time is paused everywhere else
-     * (on the map, in the shop, and in "no potions" stages), so none of it is wasted.
+     * Puts a potion bought in the shop into the alchemist's potion bag, to drink whenever they
+     * like ([drinkFromBag]). Potions not unlocked yet can't be bought.
      *
      * @param profileId Alchemist who bought the potion.
      * @param potionId Potion handed out after the mock payment.
      */
     fun buyPotion(profileId: String, potionId: String) {
         val potion = Potions.byId(potionId) ?: return
+        updateProfile(profileId) { profile ->
+            if (!potion.isUnlocked(profile.levels.regionsCleared())) {
+                profile
+            } else {
+                profile.copy(potionBag = profile.potionBag + (potion.id to (profile.potionBag[potion.id] ?: 0) + 1))
+            }
+        }
+    }
+
+    /** Remembers that the alchemist has seen every unlocked shop item, clearing the "NEW" badge. */
+    fun markShopSeen(profileId: String) =
+        updateProfile(profileId) { profile ->
+            val fresh = profile.newShopItems()
+            if (fresh.isEmpty()) profile else profile.copy(shopSeen = profile.shopSeen + fresh)
+        }
+
+    /**
+     * Gives the alchemist the Royal Alchemist Bundle, once its mock payment has gone through: its
+     * potions go into the potion bag to drink later, and the exclusive Crown of Fortune is unlocked
+     * and worn straight away.
+     */
+    fun buyRoyalBundle(profileId: String) =
+        updateProfile(profileId) { profile ->
+            // A one-time deal: buying it again does nothing.
+            if (profile.ownsRoyalBundle()) return@updateProfile profile
+            val bag = RoyalBundle.potions.entries.fold(profile.potionBag) { bag, (id, count) ->
+                bag + (id to (bag[id] ?: 0) + count)
+            }
+            val crown = WardrobeItems.FortuneCrown
+            profile.copy(
+                potionBag = bag,
+                wardrobe = profile.wardrobe.copy(
+                    owned = profile.wardrobe.owned + crown.id,
+                    equipped = profile.wardrobe.equipped + (crown.slot.name to crown.id),
+                ),
+            )
+        }
+
+    /**
+     * Drinks one potion from the potion bag. Potions belong to the alchemist, not to one stage:
+     * they work in every stage that allows potions, and their time is paused everywhere else
+     * (on the map, in the shop, and in "no potions" stages), so none of it is wasted.
+     *
+     * @return Whether there was one to drink.
+     */
+    fun drinkFromBag(profileId: String, potionId: String): Boolean {
+        val potion = Potions.byId(potionId) ?: return false
+        if ((progress.value[profileId]?.potionBag?.get(potionId) ?: 0) <= 0) return false
+        updateProfile(profileId) { profile ->
+            val left = (profile.potionBag[potionId] ?: 0) - 1
+            profile.copy(potionBag = if (left > 0) profile.potionBag + (potionId to left) else profile.potionBag - potionId)
+        }
+        drink(profileId, potion)
+        return true
+    }
+
+    /** Activates [potion] for the alchemist and counts it toward the potion achievements. */
+    private fun drink(profileId: String, potion: Potion) {
         updateProfile(profileId) { profile ->
             profile.copy(activePotions = profile.activePotions.plusPotion(potion))
         }
@@ -298,8 +361,9 @@ class TrailProgressRepository(
         val perk = EssencePerks.byId(perkId) ?: return false
         var bought = false
         updateProfile(profileId) { profile ->
-            val cost = perk.costOf(profile.perks.levelOf(perk))
-            if (cost == null || profile.availableEssence(progressionStages) < cost) {
+            val regions = profile.levels.regionsCleared()
+            val cost = perk.costOf(profile.perks.levelOf(perk), perk.capAt(regions))
+            if (!perk.isUnlocked(regions) || cost == null || profile.availableEssence(progressionStages) < cost) {
                 profile
             } else {
                 bought = true
@@ -340,6 +404,9 @@ class TrailProgressRepository(
         updateProfile(profileId) { profile ->
             when {
                 profile.wardrobe.owns(item) -> profile
+
+                // Royal Bundle exclusives can't be bought with Essence.
+                item.exclusive -> profile
 
                 profile.availableEssence(progressionStages) < item.cost -> profile
 
@@ -423,7 +490,10 @@ class TrailProgressRepository(
         profileId: String,
         change: (ProfileProgress) -> ProfileProgress,
     ) = mutableProgress.update { all ->
-        all + (profileId to change(all[profileId] ?: ProfileProgress()))
+        // Checks achievements after every change, including ones outside a stage (maxing an
+        // Essence upgrade, buying a wardrobe piece), then hands out any free potions they give.
+        val changed = change(all[profileId] ?: ProfileProgress())
+        all + (profileId to changed.withAchievements(changed.achievementsGame().withUnlocks()).withAchievementRewards())
     }
 }
 

@@ -307,7 +307,11 @@ private fun PreviewStrip(
         )
 
         Text(
-            text = if (owned) "OWNED" else "★ ${item.cost}",
+            text = when {
+                owned -> "OWNED"
+                item.exclusive -> "BUNDLE"
+                else -> "★ ${item.cost}"
+            },
             color = if (owned) WardrobeColors.Cyan else WardrobeColors.Gold,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
@@ -484,6 +488,9 @@ private fun WardrobeItemCard(
                     enabled = true,
                     onClick = onEquip,
                 )
+
+                // Royal Bundle exclusives come from the shop's bundle, not Essence.
+                item.exclusive -> Badge(text = "ROYAL BUNDLE", background = WardrobeColors.Gold)
 
                 else -> UnlockAction(
                     cost = item.cost,
