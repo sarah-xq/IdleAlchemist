@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.idlealchemist.AppVersion
 import com.example.idlealchemist.data.TrailProgressViewModel
 import com.example.idlealchemist.model.AlchemistProfile
 import com.example.idlealchemist.model.ProfileProgress
@@ -52,6 +53,7 @@ fun CloudSaveGate(
     val profiles = LocalProfileRepository.current
     val trail: TrailProgressViewModel = viewModel { TrailProgressViewModel() }
     val saves = remember { CloudSaveRepository(Supabase.client) }
+    val backup = remember { LocalSaveBackup() }
     val leaderboard = remember { LeaderboardRepository(Supabase.client) }
     val playerAccounts = remember { PlayerAccountRepository(Supabase.client) }
     val scope = rememberCoroutineScope()
@@ -102,7 +104,16 @@ fun CloudSaveGate(
         if (ready) return@LaunchedEffect
         loadError = null
         try {
-            val save = saves.load(userId)
+            val cloudSave = saves.load(userId)
+            // This device's backup wins if it has cleared more stages, e.g. after an older copy of
+            // the game overwrote the cloud save. It then goes back up to the cloud.
+            val choice = chooseSaveToLoad(cloudSave, backup.read(userId))
+            val save = choice.save
+            if (choice.uploadToCloud && save != null) {
+                val restored = save.copy(gameVersion = AppVersion.CODE)
+                if (checkBeforeSave(cloudSave, restored) == SaveCheck.Ok) saves.save(userId, restored)
+            }
+            if (cloudSave != null) saveError = checkBeforeSave(cloudSave, cloudSave).playerMessage()
             profiles.replaceAll(save?.profiles.orEmpty())
             trail.restoreProgress(save?.progress.orEmpty())
             trail.loadedAccountId = userId
@@ -122,10 +133,14 @@ fun CloudSaveGate(
             .conflate() // while a save is in flight, keep only the newest state
             .collect { save ->
                 if (autosavePaused) return@collect
+                backup.write(userId, save)
                 saveError = try {
-                    saves.save(userId, save)
-                    if (playerAccount != null) publishToLeaderboard(leaderboard, userId, save, trail.progressionStages)
-                    null
+                    // Never overwrite a save from a newer game or one with more cleared stages.
+                    checkBeforeSave(saves.load(userId), save).playerMessage() ?: run {
+                        saves.save(userId, save)
+                        if (playerAccount != null) publishToLeaderboard(leaderboard, userId, save, trail.progressionStages)
+                        null
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -144,7 +159,10 @@ fun CloudSaveGate(
                     if (ready) {
                         // Best effort: save the very latest progress before leaving.
                         val latest = snapshotOf(profiles.profiles.value, trail.progress.value)
-                        runCatching { saves.save(userId, latest) }
+                        backup.write(userId, latest)
+                        runCatching {
+                            if (checkBeforeSave(saves.load(userId), latest) == SaveCheck.Ok) saves.save(userId, latest)
+                        }
                         if (playerAccount != null) publishToLeaderboard(leaderboard, userId, latest, trail.progressionStages)
                     }
                     cloud.accounts.signOut()
@@ -244,7 +262,11 @@ private fun snapshotOf(
     progress: Map<String, ProfileProgress>,
 ): SaveGame {
     val ids = profiles.map { it.id }.toSet()
-    return SaveGame(profiles = profiles, progress = progress.filterKeys { it in ids })
+    return SaveGame(
+        profiles = profiles,
+        progress = progress.filterKeys { it in ids },
+        gameVersion = AppVersion.CODE,
+    )
 }
 
 /** Turns cloud save errors into messages the player (or developer) can act on. */

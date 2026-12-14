@@ -32,8 +32,9 @@ android {
         applicationId = "com.example.idlealchemist"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        // Alpha test build for tester round 3; keep in step with AppVersion.kt in shared.
+        versionCode = 4
+        versionName = "0.3.1-alpha"
     }
     packaging {
         resources {

@@ -22,7 +22,12 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.example.idlealchemist"
-            packageVersion = "1.0.0"
+            // Alpha test build 0.3.1 (installers only accept numbers); keep in step with AppVersion.kt.
+            packageVersion = "0.3.1"
+            macOS {
+                // Mac disk images need a first number of at least 1.
+                dmgPackageVersion = "1.3.1"
+            }
         }
     }
 }

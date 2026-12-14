@@ -108,6 +108,8 @@ kotlin {
                 implementation(project.dependencies.platform("io.github.jan-tennert.supabase:bom:3.9.0"))
                 implementation("io.github.jan-tennert.supabase:auth-kt")
                 implementation("io.github.jan-tennert.supabase:postgrest-kt")
+                // On-device copy of the save (already used by Supabase Auth for the session).
+                implementation("com.russhwolf:multiplatform-settings-no-arg:1.3.0")
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.foundation)
                 implementation(libs.compose.material3)
