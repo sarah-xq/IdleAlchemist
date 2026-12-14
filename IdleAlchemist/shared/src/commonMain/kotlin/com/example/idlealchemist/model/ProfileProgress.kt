@@ -20,7 +20,8 @@ import kotlinx.serialization.Transient
  * @property potionBag Potions bought (in the shop or the Royal Bundle) but not yet drunk, by potion ID.
  * @property tutorialsSeen IDs of the guided tours finished or skipped, or null before any record
  * exists (see [seenTutorials]).
- * @property musicMuted Whether this alchemist turned the background music off.
+ * @property musicVolume How loud this alchemist plays the background music, from 0 (silent)
+ * to 1 (full).
  */
 @Serializable
 data class ProfileProgress(
@@ -35,8 +36,11 @@ data class ProfileProgress(
     val potionBag: Map<String, Int> = emptyMap(),
     val shopSeen: Set<String> = emptySet(),
     val rewardsClaimed: Set<String> = emptySet(),
-    val musicMuted: Boolean = false,
+    val musicVolume: Float = DefaultMusicVolume,
 )
+
+/** Music loudness used until the player moves the volume slider in the ••• menu. */
+const val DefaultMusicVolume = 0.6f
 
 /**
  * Essence the alchemist can still spend on a level map: rewards earned minus what's been spent.

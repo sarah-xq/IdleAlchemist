@@ -161,7 +161,7 @@ internal fun GameContent(
         else -> null
     }?.takeIf { tutorial -> trailProfile != null && tutorialProgress.shouldShow(tutorial) }
 
-    BackgroundMusic(track = musicTrack, muted = musicProgress.musicMuted)
+    BackgroundMusic(track = musicTrack, volume = musicProgress.musicVolume)
 
     CompositionLocalProvider(LocalTutorialTargets provides tutorialTargets) {
         Box(Modifier.fillMaxSize()) {
@@ -205,13 +205,10 @@ internal fun GameContent(
                                     onReplayTutorial = trailProfile?.let { profile ->
                                         { trailProgress.replayTutorials(profile.id) }
                                     },
-                                    musicOn = !musicProgress.musicMuted,
-                                    onToggleMusic = {
+                                    musicVolume = musicProgress.musicVolume,
+                                    onMusicVolumeChange = { volume ->
                                         trailProfile?.let { profile ->
-                                            trailProgress.setMusicMuted(
-                                                profile.id,
-                                                !musicProgress.musicMuted,
-                                            )
+                                            trailProgress.setMusicVolume(profile.id, volume)
                                         }
                                     },
                                     onSignOut = onSignOut,

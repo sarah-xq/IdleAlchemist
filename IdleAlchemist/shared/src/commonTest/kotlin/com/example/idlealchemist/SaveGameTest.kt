@@ -59,7 +59,7 @@ class SaveGameTest {
             notice = UnlockNotice("Click 100 Times", 3),
         ),
         lastStage = 1,
-        musicMuted = true,
+        musicVolume = 0.25f,
     )
 
     private val save = SaveGame(
@@ -79,7 +79,7 @@ class SaveGameTest {
         assertEquals(7, level.bestCombo)
         assertTrue(level.completed)
         assertEquals(1, restored.progress.getValue(profile.id).lastStage)
-        assertTrue(restored.progress.getValue(profile.id).musicMuted)
+        assertEquals(0.25f, restored.progress.getValue(profile.id).musicVolume)
     }
 
     @Test
