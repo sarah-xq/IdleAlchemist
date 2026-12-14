@@ -11,15 +11,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import com.example.idlealchemist.cloud.LeaderboardAccess
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,16 +28,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.idlealchemist.cloud.LeaderboardRow
 import com.example.idlealchemist.cloud.LocalLeaderboard
 import com.example.idlealchemist.model.LeaderboardCategory
 import com.example.idlealchemist.model.LeaderboardStats
-import com.example.idlealchemist.theme.ClickerTheme
-import com.example.idlealchemist.ui.components.chunky
 import com.example.idlealchemist.util.formatCount
 import kotlinx.coroutines.CancellationException
 
@@ -98,17 +89,17 @@ fun LeaderboardPanel(yourStats: LeaderboardStats?, modifier: Modifier = Modifier
         YourStatsCard(yourStats, category, access)
 
         when {
-            access == null -> Message("Sign in and choose a username to join the global leaderboard.")
+            access == null -> LeaderboardMessage("Sign in and choose a username to join the global leaderboard.")
             else -> when (val state = board) {
                 BoardState.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) {
                     CircularProgressIndicator()
                 }
                 is BoardState.Failed -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Message(state.message)
+                    LeaderboardMessage(state.message)
                     TextButton(onClick = { reloadKey++ }) { Text("Try again") }
                 }
                 is BoardState.Loaded -> if (state.rows.isEmpty()) {
-                    Message("No one is on the leaderboard yet. Clear a stage to be the first!")
+                    LeaderboardMessage("No one is on the leaderboard yet. Clear a stage to be the first!")
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         itemsIndexed(state.rows, key = { _, row -> row.userId }) { index, row ->
@@ -130,109 +121,6 @@ fun LeaderboardPanel(yourStats: LeaderboardStats?, modifier: Modifier = Modifier
             }
         }
     }
-}
-
-/**
- * The player's own numbers, so they can see where they stand even off the top 50, plus the
- * switch that keeps their stats private.
- */
-@Composable
-private fun YourStatsCard(stats: LeaderboardStats?, category: LeaderboardCategory, access: LeaderboardAccess?) {
-    val c = ClickerTheme.colors
-    Column(
-        modifier = Modifier
-            .padding(bottom = 4.dp)
-            .fillMaxWidth()
-            .chunky(c.panel, c.panelEdge)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        Text("YOUR BEST", style = MaterialTheme.typography.labelSmall, color = c.vellum)
-        if (stats == null) {
-            Text("Create an alchemist to start climbing.", style = MaterialTheme.typography.bodyMedium, color = c.vellum)
-        } else {
-            Text(
-                text = "${access?.account?.username ?: stats.displayName} · ${formatValue(stats.valueOf(category), category)}",
-                style = MaterialTheme.typography.titleMedium,
-                color = c.gold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (access != null) {
-            val visible = access.account.leaderboardVisible
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Show me on the global leaderboard", style = MaterialTheme.typography.bodyMedium, color = c.vellum)
-                    Text(
-                        text = if (visible) "Everyone can see your username and stats."
-                        else "Private: only you can see your stats.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.vellum.copy(alpha = 0.7f),
-                    )
-                }
-                Switch(checked = visible, onCheckedChange = access.onSetVisible)
-            }
-        }
-    }
-}
-
-@Composable
-private fun LeaderboardRowCard(
-    rank: Int,
-    row: LeaderboardRow,
-    category: LeaderboardCategory,
-    isYou: Boolean,
-    isPrivate: Boolean,
-) {
-    val c = ClickerTheme.colors
-    val rankColor = when (rank) {
-        1 -> c.gold
-        2 -> Color(0xFFC9D1DC) // silver
-        3 -> Color(0xFFCD8B4E) // bronze
-        else -> c.vellum
-    }
-    Row(
-        modifier = Modifier
-            .padding(bottom = 4.dp)
-            .fillMaxWidth()
-            .chunky(if (isYou) c.accent else MaterialTheme.colorScheme.surface, if (isYou) c.accentEdge else c.panelEdge)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = "#$rank",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = rankColor,
-            modifier = Modifier.width(48.dp),
-        )
-        Text(
-            text = when {
-                isPrivate -> "${row.displayName} (You · private)"
-                isYou -> "${row.displayName} (You)"
-                else -> row.displayName
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = formatValue(row.toStats().valueOf(category), category),
-            style = MaterialTheme.typography.titleSmall,
-            color = c.gold,
-        )
-    }
-}
-
-@Composable
-private fun Message(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = ClickerTheme.colors.vellum,
-        modifier = Modifier.padding(8.dp),
-    )
 }
 
 /** "Stage 24", "12.3K sparks", "3 stages"... */

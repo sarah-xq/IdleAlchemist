@@ -7,18 +7,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.LocalPlatformContext
+import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 
@@ -67,33 +64,4 @@ fun ProfileAvatar(
             AvatarFallback(alias = alias)
         },
     )
-}
-
-/**
- * Displays a player initial when a remote avatar cannot be loaded.
- *
- * @param alias Player name from which the initial is derived.
- */
-@Composable
-private fun AvatarFallback(
-    alias: String,
-) {
-    val initial = alias.trim().take(1).uppercase().ifEmpty { "A" }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .semantics {
-                contentDescription =
-                    "Avatar unavailable. Showing the initial for $alias."
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = initial,
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-    }
 }

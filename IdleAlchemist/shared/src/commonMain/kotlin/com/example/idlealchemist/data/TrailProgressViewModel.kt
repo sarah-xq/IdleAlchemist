@@ -55,6 +55,10 @@ class TrailProgressViewModel : ViewModel() {
     /** Shows every guided tour again. */
     fun replayTutorials(profileId: String) = repository.replayTutorials(profileId)
 
+    /** Turns the background music on or off for one alchemist. */
+    fun setMusicVolume(profileId: String, volume: Float) =
+        repository.setMusicVolume(profileId, volume)
+
     /** Awards achievements earned outside the stages (leaderboard places) to the account's alchemists. */
     fun awardAchievements(profileIds: Collection<String>, achievementIds: Set<String>) =
         repository.awardAchievements(profileIds, achievementIds)
