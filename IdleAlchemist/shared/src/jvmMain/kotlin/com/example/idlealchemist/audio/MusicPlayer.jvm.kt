@@ -25,6 +25,9 @@ private class JvmMusicPlayer : MusicPlayer {
     private var clip: Clip? = null
     private var current: MusicTrack? = null
 
+    /** How loud the music plays, from 0 (silent) to 1 (full). */
+    private var volume: Float = 0f
+
     override suspend fun play(track: MusicTrack) {
         if (current == track && clip?.isRunning == true) return
 
@@ -54,13 +57,19 @@ private class JvmMusicPlayer : MusicPlayer {
 
         try {
             crossfade(
-                setOldVolume = { volume -> old?.setGain(volume) },
-                setNewVolume = { volume -> started.setGain(volume) },
+                setOldVolume = { fraction -> old?.setGain(fraction * volume) },
+                setNewVolume = { fraction -> started.setGain(fraction * volume) },
             )
         } finally {
             runCatching { old?.stop() }
             runCatching { old?.close() }
         }
+    }
+
+    override fun setVolume(volume: Float) {
+        this.volume = volume.coerceIn(0f, 1f)
+        // The clip keeps playing at volume 0, so raising it again is instant.
+        clip?.setGain(this.volume)
     }
 
     override fun stop() {
@@ -82,11 +91,11 @@ private class JvmMusicPlayer : MusicPlayer {
     }
 }
 
-/** Sets the clip's loudness: 0 is silence, 1 is [MusicVolume]. */
+/** Sets the clip's loudness: 0 is silence, 1 is full volume. */
 private fun Clip.setGain(volume: Float) {
     val control = runCatching { getControl(FloatControl.Type.MASTER_GAIN) }
         .getOrNull() as? FloatControl ?: return
-    val level = (volume * MusicVolume).coerceIn(0f, 1f)
+    val level = volume.coerceIn(0f, 1f)
     val decibels = if (level <= 0.001f) control.minimum else 20f * log10(level)
     runCatching { control.value = decibels.coerceIn(control.minimum, control.maximum) }
 }

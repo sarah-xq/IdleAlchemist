@@ -5,4 +5,14 @@ html, body {
     padding: 0;
     overflow: hidden;
     background-color: #0E091B;
+    color-scheme: dark;
+}
+
+/* The game is drawn on one canvas that fills the window, so it scales with any screen size.
+   These lines keep the browser from zooming, bouncing or resizing its text on touch screens. */
+html, body {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overscroll-behavior: none;
+    touch-action: manipulation;
 }

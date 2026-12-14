@@ -1,10 +1,12 @@
 package com.example.idlealchemist
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -20,6 +22,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -161,12 +164,22 @@ internal fun GameContent(
         else -> null
     }?.takeIf { tutorial -> trailProfile != null && tutorialProgress.shouldShow(tutorial) }
 
-    BackgroundMusic(track = musicTrack, muted = musicProgress.musicMuted)
+    BackgroundMusic(track = musicTrack, volume = musicProgress.musicVolume)
 
     CompositionLocalProvider(LocalTutorialTargets provides tutorialTargets) {
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             Scaffold(
-                modifier = Modifier.fillMaxSize(),
+                // On wide windows (web, desktop) the game stays one centred column: the bars and
+                // panels do not stretch across the whole screen, and the space beside them stays
+                // the plain background colour.
+                modifier = Modifier
+                    .widthIn(max = ShellMaxWidth)
+                    .fillMaxSize(),
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     Column {
@@ -205,13 +218,10 @@ internal fun GameContent(
                                     onReplayTutorial = trailProfile?.let { profile ->
                                         { trailProgress.replayTutorials(profile.id) }
                                     },
-                                    musicOn = !musicProgress.musicMuted,
-                                    onToggleMusic = {
+                                    musicVolume = musicProgress.musicVolume,
+                                    onMusicVolumeChange = { volume ->
                                         trailProfile?.let { profile ->
-                                            trailProgress.setMusicMuted(
-                                                profile.id,
-                                                !musicProgress.musicMuted,
-                                            )
+                                            trailProgress.setMusicVolume(profile.id, volume)
                                         }
                                     },
                                     onSignOut = onSignOut,
@@ -534,6 +544,9 @@ private fun popDestination(
         backStack.removeAt(backStack.lastIndex)
     }
 }
+
+/** Widest the game gets: wider windows show background beside it instead of stretching it. */
+private val ShellMaxWidth = 1200.dp
 
 /** Alias of the automatic alchemist when no username is known (offline builds). */
 private const val DefaultAlchemistAlias = "Alchemist"
