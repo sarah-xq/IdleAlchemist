@@ -4,38 +4,21 @@
  */
 package com.example.idlealchemist.cloud
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
+import com.example.idlealchemist.data.TrailProgressViewModel
 import com.example.idlealchemist.model.AlchemistProfile
+import com.example.idlealchemist.model.ProfileProgress
 import com.example.idlealchemist.model.TrailStage
 import com.example.idlealchemist.model.leaderboardStatsOf
-import com.example.idlealchemist.model.ProfileProgress
-import com.example.idlealchemist.data.TrailProgressViewModel
 import com.example.idlealchemist.ui.LocalProfileRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -50,68 +33,6 @@ private enum class UsernameStatus { Loading, Loaded, Missing, Failed, Skipped }
 
 /** Longest the game waits between cloud saves while the player keeps playing. */
 private const val AutosaveIntervalMillis = 5_000L
-
-/**
- * A signed-in player together with the account operations, handed to the game.
- *
- * @property account Who is signed in.
- * @property accounts Account operations, used to sign out.
- */
-class CloudAccount(
-    val account: SignedInAccount,
-    val accounts: AccountRepository,
-)
-
-/**
- * Shows the sign-in screen until a player is signed in, then the game.
- *
- * When Supabase isn't configured, the game is shown straight away with `null` (offline play).
- *
- * @param content The game, given the signed-in player or null when playing offline.
- */
-@Composable
-fun AccountGate(content: @Composable (CloudAccount?) -> Unit) {
-    if (!Supabase.isConfigured) {
-        content(null)
-        return
-    }
-
-    val accounts = remember { AccountRepository(Supabase.client) }
-    val state by accounts.state.collectAsState(AccountState.Loading)
-    val scope = rememberCoroutineScope()
-    // The player whose save is already loaded in this session. If their connection drops mid-game
-    // they keep playing (saves wait and retry); only a fresh start waits for the connection.
-    var playingUserId by remember { mutableStateOf<String?>(null) }
-
-    when (val current = state) {
-        AccountState.Loading -> CenteredMessage("Checking your account…", showSpinner = true)
-        AccountState.SignedOut -> {
-            SideEffect { playingUserId = null }
-            AccountScreen(accounts)
-        }
-        is AccountState.SignedIn -> {
-            SideEffect { playingUserId = current.account.userId }
-            content(CloudAccount(current.account, accounts))
-        }
-        is AccountState.Reconnecting ->
-            if (playingUserId == current.account.userId) {
-                content(CloudAccount(current.account, accounts))
-            } else {
-                // Never load the save without a live session: it would look empty.
-                CenteredMessage(
-                    message = "Reconnecting to your account… Your progress is safe in the cloud. " +
-                        "Check your internet connection.",
-                    showSpinner = true,
-                    primaryAction = "Try again" to {
-                        scope.launch { runCatching { accounts.retryConnection() } }
-                    },
-                    secondaryAction = "Sign out" to {
-                        scope.launch { runCatching { accounts.signOut() } }
-                    },
-                )
-            }
-    }
-}
 
 /**
  * Loads the player's cloud save into the game, then keeps it saved while they play.
@@ -339,34 +260,5 @@ internal fun friendlySaveMessage(error: Throwable): String {
         "row-level security" in text || "42501" in text ->
             "The cloud save rules are blocking access. Re-run supabase/player_saves.sql."
         else -> friendlyAuthMessage(error)
-    }
-}
-
-/** A centred message with an optional spinner and up to two buttons. */
-@Composable
-private fun CenteredMessage(
-    message: String,
-    showSpinner: Boolean = false,
-    primaryAction: Pair<String, () -> Unit>? = null,
-    secondaryAction: Pair<String, () -> Unit>? = null,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (showSpinner) CircularProgressIndicator()
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.widthIn(max = 420.dp),
-        )
-        primaryAction?.let { (label, onClick) -> Button(onClick = onClick) { Text(label) } }
-        secondaryAction?.let { (label, onClick) -> OutlinedButton(onClick = onClick) { Text(label) } }
     }
 }

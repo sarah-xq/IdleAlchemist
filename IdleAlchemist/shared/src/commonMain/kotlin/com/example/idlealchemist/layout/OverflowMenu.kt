@@ -32,6 +32,8 @@ import org.jetbrains.compose.resources.painterResource
  * @param onCodex Opens the Academy Codex (game information).
  * @param onContact Opens the contact form.
  * @param onSignOut Signs the player out, or null when playing offline (item hidden).
+ * @param musicOn Whether the background music plays now; the item offers the opposite action.
+ * @param onToggleMusic Turns the background music on or off.
  */
 @Composable
 fun OverflowMenu(
@@ -40,6 +42,8 @@ fun OverflowMenu(
     onSignOut: (() -> Unit)?,
     /** Replays the guided tours; null hides the item (no alchemist yet). */
     onReplayTutorial: (() -> Unit)? = null,
+    musicOn: Boolean = true,
+    onToggleMusic: () -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -79,6 +83,13 @@ fun OverflowMenu(
                     },
                 )
             }
+            DropdownMenuItem(
+                text = { Text(if (musicOn) "Mute music" else "Play music") },
+                onClick = {
+                    expanded = false
+                    onToggleMusic()
+                },
+            )
             if (onSignOut != null) {
                 HorizontalDivider()
                 DropdownMenuItem(

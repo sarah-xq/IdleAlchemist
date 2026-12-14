@@ -20,6 +20,7 @@ import kotlinx.serialization.Transient
  * @property potionBag Potions bought (in the shop or the Royal Bundle) but not yet drunk, by potion ID.
  * @property tutorialsSeen IDs of the guided tours finished or skipped, or null before any record
  * exists (see [seenTutorials]).
+ * @property musicMuted Whether this alchemist turned the background music off.
  */
 @Serializable
 data class ProfileProgress(
@@ -34,6 +35,7 @@ data class ProfileProgress(
     val potionBag: Map<String, Int> = emptyMap(),
     val shopSeen: Set<String> = emptySet(),
     val rewardsClaimed: Set<String> = emptySet(),
+    val musicMuted: Boolean = false,
 )
 
 /**

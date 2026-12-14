@@ -15,11 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,18 +32,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,14 +54,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.idlealchemist.feature.stage.goalProgressLabel
 import com.example.idlealchemist.model.AlchemistProfile
 import com.example.idlealchemist.model.LevelMap
 import com.example.idlealchemist.model.LevelProgress
@@ -86,23 +71,22 @@ import com.example.idlealchemist.model.TrailStage
 import com.example.idlealchemist.model.WardrobeSlot
 import com.example.idlealchemist.model.WardrobeState
 import com.example.idlealchemist.model.equippedItem
-import com.example.idlealchemist.model.goalProgress
 import com.example.idlealchemist.ui.AlchemistProfileCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /** Color palette matching the HTML pixel-RPG design system. */
-private val ColorAbyssalSlate = Color(0xFF0E091B)
-private val ColorIronKeep = Color(0xFF1A132C)
-private val ColorWornLeather = Color(0xFF271C3D)
-private val ColorForgedSteel = Color(0xFF382E5C)
-private val ColorAetherCyan = Color(0xFF38D6D1)
-private val ColorDragonEmber = Color(0xFFE05338)
-private val ColorTransmutationGold = Color(0xFFEBB434)
-private val ColorWitchHazel = Color(0xFF9F5DE2)
-private val ColorAgedVellum = Color(0xFFEADCC9)
-private val ColorDustyAsh = Color(0xFF8E929E)
+internal val ColorAbyssalSlate = Color(0xFF0E091B)
+internal val ColorIronKeep = Color(0xFF1A132C)
+internal val ColorWornLeather = Color(0xFF271C3D)
+internal val ColorForgedSteel = Color(0xFF382E5C)
+internal val ColorAetherCyan = Color(0xFF38D6D1)
+internal val ColorDragonEmber = Color(0xFFE05338)
+internal val ColorTransmutationGold = Color(0xFFEBB434)
+internal val ColorWitchHazel = Color(0xFF9F5DE2)
+internal val ColorAgedVellum = Color(0xFFEADCC9)
+internal val ColorDustyAsh = Color(0xFF8E929E)
 
 /**
  * Interactive Level Map representing the series of all levels.
@@ -663,331 +647,8 @@ fun CrucibleTrailScreen(
     }
 }
 
-/**
- * Secondary constructor overload for backwards compatibility.
- */
-@Composable
-fun CrucibleTrailScreen(
-    profile: AlchemistProfile,
-    stages: List<TrailStage>,
-    levels: Map<Int, LevelProgress>,
-    statuses: Map<Int, StageStatus>,
-    selectedStage: TrailStage?,
-    onStageSelected: (TrailStage) -> Unit,
-    onDismissStage: () -> Unit,
-    onPlayStage: (TrailStage) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val defaultLevelMap = remember(stages) {
-        LevelMap(
-            id = 1,
-            worldName = "The Alchemist's Tome: Pinewoods",
-            levels = stages,
-        )
-    }
-
-    CrucibleTrailScreen(
-        profile = profile,
-        levelMap = defaultLevelMap,
-        availableMaps = listOf(defaultLevelMap),
-        onSelectMap = {},
-        levels = levels,
-        statuses = statuses,
-        selectedStage = selectedStage,
-        onStageSelected = onStageSelected,
-        onDismissStage = onDismissStage,
-        onPlayStage = onPlayStage,
-        modifier = modifier,
-    )
-}
-
-/**
- * Fixed Top HUD matching the RPG Panel header in the HTML design.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TopFixedHUDHeader(
-    worldName: String,
-    subtitle: String,
-    essenceCount: Long,
-    levels: Map<Int, LevelProgress>,
-    isListView: Boolean,
-    availableMaps: List<LevelMap>,
-    currentMapId: Int,
-    onSelectMap: (Int) -> Unit,
-    onToggleView: () -> Unit,
-    onCurrentNodeClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        color = ColorIronKeep.copy(alpha = 0.95f),
-        border = BorderStroke(2.dp, ColorForgedSteel),
-        shadowElevation = 8.dp,
-        modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = worldName.uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = ColorTransmutationGold,
-                        letterSpacing = 1.sp,
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ColorDustyAsh,
-                    )
-                }
-
-                // Essence Counter
-                Surface(
-                    color = ColorAbyssalSlate,
-                    shape = RoundedCornerShape(4.dp),
-                    border = BorderStroke(1.dp, ColorForgedSteel),
-                    modifier = Modifier.padding(start = 8.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text("★", color = ColorTransmutationGold, fontSize = 12.sp)
-                        Text(essenceCount.toString(), color = ColorTransmutationGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text("ESSENCE", color = ColorDustyAsh, fontSize = 9.sp)
-                    }
-                }
-            }
-
-            // Action Buttons Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!isListView) {
-                    OutlinedButton(
-                        onClick = onCurrentNodeClick,
-                        shape = RoundedCornerShape(4.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-                        border = BorderStroke(1.dp, ColorAetherCyan),
-                        modifier = Modifier.padding(end = 6.dp),
-                    ) {
-                        Text("[ CURRENT NODE ]", fontSize = 10.sp, color = ColorAetherCyan, fontWeight = FontWeight.Bold)
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = onToggleView,
-                    shape = RoundedCornerShape(4.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-                    border = BorderStroke(1.dp, ColorForgedSteel),
-                ) {
-                    Text(if (isListView) "[ MAP VIEW ]" else "[ LIST VIEW ]", fontSize = 10.sp, color = ColorAgedVellum)
-                }
-            }
-
-            // World Map Selector if multiple maps exist
-            if (availableMaps.size > 1) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("MAP:", fontSize = 10.sp, color = ColorDustyAsh, fontWeight = FontWeight.Bold)
-                    availableMaps.forEach { map ->
-                        FilterChip(
-                            selected = map.id == currentMapId,
-                            onClick = { onSelectMap(map.id) },
-                            label = {
-                                Text(
-                                    text = if (map.isOpen(levels)) map.shortName else "${map.shortName} · Locked",
-                                    fontSize = 10.sp,
-                                )
-                            },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Item layout for Compact List View Mode.
- */
-@Composable
-private fun LevelMapNodeItem(
-    stage: TrailStage,
-    status: StageStatus,
-    isLast: Boolean,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-    ) {
-        Column(
-            modifier = Modifier
-                .width(58.dp)
-                .fillMaxHeight(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val (nodeBg, nodeBorder, nodeContentColor) = when {
-                status == StageStatus.COMPLETED -> Triple(ColorWornLeather, ColorTransmutationGold, ColorTransmutationGold)
-                status == StageStatus.UNLOCKED && stage.isBoss -> Triple(ColorWornLeather, ColorDragonEmber, ColorDragonEmber)
-                status == StageStatus.UNLOCKED -> Triple(ColorWornLeather, ColorAetherCyan, ColorAetherCyan)
-                else -> Triple(ColorIronKeep, ColorForgedSteel, ColorDustyAsh)
-            }
-
-            FilledTonalButton(
-                onClick = onClick,
-                modifier = Modifier
-                    .size(52.dp)
-                    .border(2.dp, nodeBorder, CircleShape)
-                    .semantics {
-                        contentDescription = "Level ${stage.roman}: ${stage.title}, ${statusLabel(status)}"
-                    },
-                shape = CircleShape,
-                contentPadding = PaddingValues(0.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = nodeBg,
-                    contentColor = nodeContentColor,
-                ),
-            ) {
-                Text(
-                    text = when {
-                        status == StageStatus.COMPLETED -> "✓"
-                        status == StageStatus.LOCKED -> "🔒"
-                        stage.isBoss -> "👑"
-                        else -> stage.roman
-                    },
-                    fontSize = nodeLabelSize(stage.roman, 16f).sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-
-            if (!isLast) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 6.dp)
-                        .width(3.dp)
-                        .weight(1f)
-                        .background(
-                            if (status == StageStatus.COMPLETED) ColorAetherCyan else ColorForgedSteel,
-                        ),
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp, bottom = 20.dp)
-                .clickable(onClick = onClick),
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = when {
-                    isSelected -> ColorAetherCyan
-                    status == StageStatus.COMPLETED -> ColorTransmutationGold.copy(alpha = 0.6f)
-                    stage.isBoss -> ColorDragonEmber.copy(alpha = 0.6f)
-                    else -> ColorForgedSteel
-                },
-            ),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isSelected) ColorWornLeather else ColorIronKeep,
-            ),
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "TRIAL ${stage.roman} · ${stage.element.uppercase()}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ColorWitchHazel,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    if (stage.isBoss) {
-                        Surface(
-                            color = ColorDragonEmber.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(4.dp),
-                            border = BorderStroke(1.dp, ColorDragonEmber),
-                        ) {
-                            Text(
-                                text = "BOSS SANCTUM",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ColorDragonEmber,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            )
-                        }
-                    }
-                }
-
-                Text(
-                    text = stage.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (status == StageStatus.LOCKED) ColorDustyAsh else ColorAgedVellum,
-                )
-
-                Text(
-                    text = stage.objective,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ColorDustyAsh,
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = statusLabel(status),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = when (status) {
-                            StageStatus.COMPLETED -> ColorTransmutationGold
-                            StageStatus.UNLOCKED -> ColorAetherCyan
-                            StageStatus.LOCKED -> ColorDustyAsh
-                        },
-                    )
-
-                    if (status == StageStatus.COMPLETED) {
-                        Text(
-                            text = "★★★",
-                            color = ColorTransmutationGold,
-                            fontSize = 14.sp,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** Font size for a stage's Roman numeral inside its round node, smaller for long numerals. */
-private fun nodeLabelSize(roman: String, full: Float): Float = when {
+internal fun nodeLabelSize(roman: String, full: Float): Float = when {
     roman.length <= 4 -> full
     roman.length <= 6 -> full * 0.72f
     else -> full * 0.58f
@@ -996,199 +657,3 @@ private fun nodeLabelSize(roman: String, full: Float): Float = when {
 /** Header height assumed until it is first measured. */
 private val DefaultHeaderHeight: Dp = 90.dp
 
-/**
- * Status text label for level node item.
- */
-private fun statusLabel(status: StageStatus): String = when (status) {
-    StageStatus.COMPLETED -> "Completed · Tap to continue"
-    StageStatus.UNLOCKED -> "Unlocked · Tap to play"
-    StageStatus.LOCKED -> "Locked · Finish prior trials"
-}
-
-/**
- * Tome Detail Modal for inspecting and playing a level node.
- */
-@Composable
-private fun TomeLevelDetailsModal(
-    stage: TrailStage,
-    status: StageStatus,
-    progress: LevelProgress,
-    previousStage: TrailStage?,
-    onPlay: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val started = progress.game.stats.manualClicks > 0
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = ColorIronKeep,
-        titleContentColor = ColorTransmutationGold,
-        textContentColor = ColorAgedVellum,
-        shape = RoundedCornerShape(12.dp),
-        title = {
-            Column {
-                Text(
-                    text = if (stage.isBoss) "TRIAL ${stage.roman} • BOSS SANCTUM" else "TRIAL ${stage.roman}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ColorWitchHazel,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = stage.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = ColorTransmutationGold,
-                )
-            }
-        },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                // Tome Lore Entry
-                if (stage.lore.isNotEmpty()) {
-                    Surface(
-                        color = ColorWornLeather,
-                        shape = RoundedCornerShape(6.dp),
-                        border = BorderStroke(1.dp, ColorForgedSteel),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = "TOME ENTRY",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ColorWitchHazel,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stage.lore,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ColorAgedVellum,
-                                lineHeight = 18.sp,
-                            )
-                        }
-                    }
-                }
-
-                // Objective & Reward grid
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    // Recommended Brew
-                    Surface(
-                        color = ColorWornLeather,
-                        shape = RoundedCornerShape(6.dp),
-                        border = BorderStroke(1.dp, ColorForgedSteel),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text(
-                                text = "RECOMMENDED BREW",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ColorAetherCyan,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stage.potion.ifEmpty { "Dewdrop Tonic" },
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = ColorAgedVellum,
-                            )
-                        }
-                    }
-
-                    // Essence Reward
-                    Surface(
-                        color = ColorWornLeather,
-                        shape = RoundedCornerShape(6.dp),
-                        border = BorderStroke(1.dp, ColorForgedSteel),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text(
-                                text = "TRIAL REWARD",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ColorTransmutationGold,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "+${stage.rewardEssence} Essence",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = ColorTransmutationGold,
-                            )
-                        }
-                    }
-                }
-
-                // Stage Objective & Progress
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "OBJECTIVE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ColorDustyAsh,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = stage.objective,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ColorAgedVellum,
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "PROGRESS STATUS",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ColorDustyAsh,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = when {
-                            status == StageStatus.LOCKED && previousStage != null ->
-                                "Locked. Complete Trial ${previousStage.roman}: ${previousStage.title} to unlock."
-                            started ->
-                                stage.goals.joinToString(" · ") { goal ->
-                                    goalProgressLabel(goal, progress.goalProgress(goal))
-                                } + " · ${progress.game.points} sparks saved"
-                            else -> "Not started. Sparks start fresh in this trial."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (status == StageStatus.LOCKED) ColorDragonEmber else ColorAetherCyan,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            if (status != StageStatus.LOCKED) {
-                TextButton(
-                    onClick = onPlay,
-                    colors = ButtonDefaults.textButtonColors(contentColor = ColorTransmutationGold),
-                ) {
-                    Text(
-                        text = when {
-                            status == StageStatus.COMPLETED -> "[ CONTINUE TRIAL ]"
-                            started -> "[ RESUME TRIAL ]"
-                            else -> "[ START TRIAL ]"
-                        },
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(contentColor = ColorDustyAsh),
-            ) {
-                Text("[ CLOSE ]")
-            }
-        },
-    )
-}
