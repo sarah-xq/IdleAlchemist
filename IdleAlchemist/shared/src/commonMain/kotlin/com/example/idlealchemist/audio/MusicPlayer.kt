@@ -13,6 +13,13 @@ interface MusicPlayer {
     /** Starts looping [track], from the beginning. */
     suspend fun play(track: MusicTrack)
 
+    /**
+     * Sets how loud the music plays, from 0 (silent) to 1 (full).
+     *
+     * The track keeps playing at volume 0, so raising the volume again needs no restart.
+     */
+    fun setVolume(volume: Float)
+
     /** Stops the music. The next [play] starts the track again from the beginning. */
     fun stop()
 }

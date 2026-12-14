@@ -1,8 +1,11 @@
 package com.example.idlealchemist.ui.screens
 
 import com.example.idlealchemist.theme.ClickerTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -162,56 +165,122 @@ fun ClickerPage(
         .filter { apprenticesAllowed || it.id != 1 } +
         stageUpgrades(state, onBuyStageUpgrade)
     val nextLocked = nextLockedUpgrade(state)
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
-                .fillMaxHeight()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-        ) {
-            DisplayCurrentPoints(state.points, state.autoGain, Modifier.tutorialTarget(TutorialTarget.SparksCounter))
+    BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        // Phones stack the cauldron above the upgrades; wide windows (browser, tablet) put the
+        // cauldron beside the list so neither column becomes a long empty strip.
+        val wide = maxWidth >= WideLayoutBreakpoint
 
-            // The cauldron area has a fixed height; unlock banners and active potions float over
-            // its top edge instead of taking space from it, so the cauldron never changes size.
-            Box(Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.Cauldron)) {
-                ClickArea(clickPower = state.clickGain, onClick = onTap)
-                Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
-                    state.unlockNotice?.takeIf { showUnlockBanner }?.let {
-                        UnlockBanner(it, Modifier.padding(top = 6.dp))
-                    }
-                    if (state.activePotions.isNotEmpty()) ActivePotionsRow(state.activePotions)
-                }
-            }
-
-            Text(
-                text = "UPGRADES",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = ClickerTheme.colors.vellum,
-                modifier = Modifier.padding(start = 4.dp, bottom = if (nextLocked == null) 8.dp else 2.dp)
-            )
-            if (nextLocked != null) {
-                Text(
-                    text = "New upgrade at stage ${nextLocked.unlockStage}: ${nextLocked.name}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ClickerTheme.colors.vellum.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
-                )
-            }
-            LazyColumn(modifier = Modifier.weight(1f).tutorialTarget(TutorialTarget.Upgrades)) {
-                items(upgrades, key = { it.id }) { upgrade ->
-                    UpgradeCard(
-                        icon = painterResource(upgrade.icon),
-                        name = upgrade.name,
-                        description = upgrade.description,
-                        level = upgrade.level,
-                        cost = upgrade.cost,
-                        points = state.points,
-                        actionLabel = upgrade.actionLevel,
-                        onClick = upgrade.onClick
+        if (wide) {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 1040.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(28.dp),
+            ) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BrewColumn(
+                        state = state,
+                        showUnlockBanner = showUnlockBanner,
+                        onTap = onTap,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    UpgradesTitle(nextLocked)
+                    UpgradeList(state, upgrades, Modifier.weight(1f))
+                }
+            }
+        } else {
+            Column(
+                Modifier
+                    .widthIn(max = 520.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                BrewColumn(state = state, showUnlockBanner = showUnlockBanner, onTap = onTap)
+                UpgradesTitle(nextLocked)
+                UpgradeList(state, upgrades, Modifier.weight(1f))
             }
         }
     }
 }
+
+/** Sparks counter over the tappable cauldron. */
+@Composable
+private fun BrewColumn(
+    state: GameState,
+    showUnlockBanner: Boolean,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        DisplayCurrentPoints(
+            state.points,
+            state.autoGain,
+            Modifier.tutorialTarget(TutorialTarget.SparksCounter),
+        )
+
+        // The cauldron area has a fixed height; unlock banners and active potions float over
+        // its top edge instead of taking space from it, so the cauldron never changes size.
+        Box(Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.Cauldron)) {
+            ClickArea(clickPower = state.clickGain, onClick = onTap)
+            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                state.unlockNotice?.takeIf { showUnlockBanner }?.let {
+                    UnlockBanner(it, Modifier.padding(top = 6.dp))
+                }
+                if (state.activePotions.isNotEmpty()) ActivePotionsRow(state.activePotions)
+            }
+        }
+    }
+}
+
+/** "UPGRADES" heading, plus a hint about the next upgrade the trail unlocks. */
+@Composable
+private fun UpgradesTitle(nextLocked: StageUpgrade?) {
+    Text(
+        text = "UPGRADES",
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+        color = ClickerTheme.colors.vellum,
+        modifier = Modifier.padding(start = 4.dp, bottom = if (nextLocked == null) 8.dp else 2.dp)
+    )
+    if (nextLocked != null) {
+        Text(
+            text = "New upgrade at stage ${nextLocked.unlockStage}: ${nextLocked.name}",
+            style = MaterialTheme.typography.labelSmall,
+            color = ClickerTheme.colors.vellum.copy(alpha = 0.7f),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+        )
+    }
+}
+
+/** Scrollable list of the upgrades this stage can buy. */
+@Composable
+private fun UpgradeList(
+    state: GameState,
+    upgrades: List<Upgrade>,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(modifier = modifier.tutorialTarget(TutorialTarget.Upgrades)) {
+        items(upgrades, key = { it.id }) { upgrade ->
+            UpgradeCard(
+                icon = painterResource(upgrade.icon),
+                name = upgrade.name,
+                description = upgrade.description,
+                level = upgrade.level,
+                cost = upgrade.cost,
+                points = state.points,
+                actionLabel = upgrade.actionLevel,
+                onClick = upgrade.onClick
+            )
+        }
+    }
+}
+
+/** Width from which the cauldron and the upgrade list sit side by side. */
+private val WideLayoutBreakpoint = 840.dp
