@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,39 +53,51 @@ fun ClickArea(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f)
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(CauldronAreaHeight),
-        contentAlignment = Alignment.Center
-    ) {
-        Image(
-            painter = image,
-            contentDescription = "Tap to brew",
+    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // The cauldron follows the width it gets: smaller on narrow phones, larger on a browser.
+        val cauldronSize = (maxWidth * CauldronWidthShare)
+            .coerceIn(MinCauldronSize, MaxCauldronSize)
+
+        // The caption sits under the cauldron. Its height is fixed for a given width, so banners
+        // and potions float over the top edge without ever resizing the cauldron.
+        Box(
             modifier = Modifier
-                .requiredSize(CauldronSize)
-                .scale(scale)
-                .clickable(interactionSource = interaction, indication = null) {
-                    onClick()
-                    pops.add(Pop(nextPopId++, clickPower, (-40..40).random()))
-                }
-        )
+                .fillMaxWidth()
+                .height(cauldronSize + CaptionSpace),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = image,
+                contentDescription = "Tap to brew",
+                modifier = Modifier
+                    .requiredSize(cauldronSize)
+                    .scale(scale)
+                    .clickable(interactionSource = interaction, indication = null) {
+                        onClick()
+                        pops.add(Pop(nextPopId++, clickPower, (-40..40).random()))
+                    }
+            )
 
-        for (pop in pops.toList()) {
-            key(pop.id) { FloatingPop(pop) { pops.remove(pop) } }
+            for (pop in pops.toList()) {
+                key(pop.id) { FloatingPop(pop) { pops.remove(pop) } }
+            }
+
+            Text(
+                text = "Click to Brew!",
+                style = MaterialTheme.typography.bodySmall,
+                color = ClickerTheme.colors.vellum,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
-
-        Text(
-            text = "Click to Brew!",
-            style = MaterialTheme.typography.bodySmall,
-            color = ClickerTheme.colors.vellum,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
     }
 }
 
-/** The cauldron is always this size, whatever banners or potions are showing. */
-private val CauldronSize = 220.dp
+/** Share of the available width the cauldron takes. */
+private const val CauldronWidthShare = 0.62f
 
-/** Fixed height of the tap area: the cauldron plus room for the "Click to Brew!" caption. */
-private val CauldronAreaHeight = 250.dp
+/** Limits for the cauldron size, so it stays tappable on phones and tidy on big screens. */
+private val MinCauldronSize = 150.dp
+private val MaxCauldronSize = 240.dp
+
+/** Room under the cauldron for the "Click to Brew!" caption. */
+private val CaptionSpace = 30.dp

@@ -50,7 +50,10 @@ import androidx.compose.runtime.LaunchedEffect
 import com.example.idlealchemist.model.Tutorials
 import com.example.idlealchemist.model.shouldShow
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Alignment
 import com.example.idlealchemist.model.defaultAlchemistDraft
 import androidx.compose.runtime.rememberUpdatedState
 import com.example.idlealchemist.feature.trail.CrucibleTrailStages
@@ -188,9 +191,19 @@ private fun GameContent(
     }?.takeIf { tutorial -> trailProfile != null && tutorialProgress.shouldShow(tutorial) }
 
     CompositionLocalProvider(LocalTutorialTargets provides tutorialTargets) {
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             Scaffold(
-                modifier = Modifier.fillMaxSize(),
+                // On wide windows (web, desktop) the game stays one centred column: the bars and
+                // panels do not stretch across the whole screen, and the space beside them stays
+                // the plain background colour.
+                modifier = Modifier
+                    .widthIn(max = ShellMaxWidth)
+                    .fillMaxSize(),
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     Column {
@@ -549,6 +562,9 @@ private fun popDestination(
         backStack.removeAt(backStack.lastIndex)
     }
 }
+
+/** Widest the game gets: wider windows show background beside it instead of stretching it. */
+private val ShellMaxWidth = 1200.dp
 
 /** Alias of the automatic alchemist when no username is known (offline builds). */
 private const val DefaultAlchemistAlias = "Alchemist"
