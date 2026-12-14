@@ -176,20 +176,18 @@ fun ClickerPage(
                     .widthIn(max = 1040.dp)
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(28.dp),
             ) {
-                Box(
+                BrewColumn(
+                    state = state,
+                    showUnlockBanner = showUnlockBanner,
+                    onTap = onTap,
+                    // Wide windows have height to spare: the cauldron sits in the middle of the space
+                    // under the sparks banner, so both columns start at the same line.
+                    stretch = true,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BrewColumn(
-                        state = state,
-                        showUnlockBanner = showUnlockBanner,
-                        onTap = onTap,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                )
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     UpgradesTitle(nextLocked)
                     UpgradeList(state, upgrades, Modifier.weight(1f))
@@ -218,6 +216,8 @@ private fun BrewColumn(
     showUnlockBanner: Boolean,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    /** True when the cauldron should fill the space under the sparks banner instead of a fixed height. */
+    stretch: Boolean = false,
 ) {
     Column(modifier) {
         DisplayCurrentPoints(
@@ -226,16 +226,35 @@ private fun BrewColumn(
             Modifier.tutorialTarget(TutorialTarget.SparksCounter),
         )
 
-        // The cauldron area has a fixed height; unlock banners and active potions float over
-        // its top edge instead of taking space from it, so the cauldron never changes size.
-        Box(Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.Cauldron)) {
-            ClickArea(clickPower = state.clickGain, onClick = onTap)
-            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
-                state.unlockNotice?.takeIf { showUnlockBanner }?.let {
-                    UnlockBanner(it, Modifier.padding(top = 6.dp))
-                }
-                if (state.activePotions.isNotEmpty()) ActivePotionsRow(state.activePotions)
+        if (stretch) {
+            Box(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                CauldronArea(state, showUnlockBanner, onTap)
             }
+        } else {
+            CauldronArea(state, showUnlockBanner, onTap)
+        }
+    }
+}
+
+/** The cauldron itself, with the unlock banners and active potions floating over its top edge. */
+@Composable
+private fun CauldronArea(
+    state: GameState,
+    showUnlockBanner: Boolean,
+    onTap: () -> Unit,
+) {
+    // The cauldron area has a fixed height; unlock banners and active potions float over its top
+    // edge instead of taking space from it, so the cauldron never changes size.
+    Box(Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.Cauldron)) {
+        ClickArea(clickPower = state.clickGain, onClick = onTap)
+        Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+            state.unlockNotice?.takeIf { showUnlockBanner }?.let {
+                UnlockBanner(it, Modifier.padding(top = 6.dp))
+            }
+            if (state.activePotions.isNotEmpty()) ActivePotionsRow(state.activePotions)
         }
     }
 }
