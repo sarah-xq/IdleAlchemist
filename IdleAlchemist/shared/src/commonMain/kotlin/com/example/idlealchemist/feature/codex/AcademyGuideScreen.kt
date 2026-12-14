@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
+import com.example.idlealchemist.AppVersion
 import com.example.idlealchemist.platform.platformDetails
 
 /**
@@ -174,13 +175,12 @@ private val AcademySections = listOf(
  * The content uses the application's shared theme and scrolls on smaller
  * screens. It does not mutate profiles or application navigation.
  *
- * @param appVersion Display version supplied by the application. The default
- * identifies a development build without inventing a release number.
+ * @param appVersion Display version; defaults to the current alpha release (see AppVersion).
  * @param modifier Configuration applied to the screen container.
  */
 @Composable
 fun AcademyCodexScreen(
-    appVersion: String = "Development build",
+    appVersion: String = AppVersion.DISPLAY,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme

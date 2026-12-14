@@ -128,6 +128,17 @@ fun AccountScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (creatingAccount) {
+                    // A new account starts empty: players coming back after an update or a
+                    // reinstall must sign in to the account they already have.
+                    Text(
+                        text = "Played before? Sign in with the same email instead. " +
+                            "A new account starts with no progress.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
 
                 OutlinedTextField(
                     value = email,

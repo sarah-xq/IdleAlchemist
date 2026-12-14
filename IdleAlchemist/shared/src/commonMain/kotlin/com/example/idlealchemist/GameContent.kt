@@ -45,6 +45,7 @@ import com.example.idlealchemist.layout.OverflowMenu
 import com.example.idlealchemist.layout.SharedBottomNavigationBar
 import com.example.idlealchemist.model.GameState
 import com.example.idlealchemist.model.MusicTrack
+import com.example.idlealchemist.model.mainAlchemistOf
 import com.example.idlealchemist.model.ProfileProgress
 import com.example.idlealchemist.model.Tutorials
 import com.example.idlealchemist.model.achievementsGame
@@ -88,26 +89,26 @@ internal fun GameContent(
     // Every account plays as one alchemist, created automatically and named after the account's
     // username (there is no creation screen). The trail is the home screen at the bottom of the
     // back stack, so Back from it leaves the app. Read once: the saved back stack takes over
-    // after rotation.
+    // after rotation. Accounts from before that can hold several alchemists: the one with the
+    // most progress opens, so an empty newer one never hides it.
+    val trailProgress = viewModel { TrailProgressViewModel() }
     val defaultAlias = LocalLeaderboard.current?.account?.username ?: DefaultAlchemistAlias
     val homeProfile = remember {
-        repository.profiles.value.lastOrNull()
+        mainAlchemistOf(repository.profiles.value, trailProgress.progress.value)
             ?: repository.createProfile(defaultAlchemistDraft(defaultAlias))
     }
     val backStack = rememberNavBackStack(
         AppBackStackConfiguration,
         AppRoute.CrucibleTrail(homeProfile),
     )
-    val currentHomeProfile by rememberUpdatedState(profiles.lastOrNull() ?: homeProfile)
+    val allProgress by trailProgress.progress.collectAsState()
+    val currentHomeProfile by rememberUpdatedState(mainAlchemistOf(profiles, allProgress) ?: homeProfile)
     val deepLinkResolver = remember {
         RouterDeepLinkResolver { sendResult -> AppRoute.CrucibleTrail(currentHomeProfile, sendResult) }
     }
 
-    val trailProgress = viewModel { TrailProgressViewModel() }
-
     val currentRoute = backStack.lastOrNull() as? AppRoute
 
-    val allProgress by trailProgress.progress.collectAsState()
     val messages by trailProgress.messages.collectAsState()
 
     val previousTrailProfile = backStack
@@ -134,7 +135,7 @@ internal fun GameContent(
     }
 
     val trailProfile = previousTrailProfile
-        ?: profiles.lastOrNull()
+        ?: mainAlchemistOf(profiles, allProgress)
 
     // Background music: the quietest track, rising as the alchemist's manual clicks pass the
     // achievement thresholds. It plays on every screen, from the first launch.

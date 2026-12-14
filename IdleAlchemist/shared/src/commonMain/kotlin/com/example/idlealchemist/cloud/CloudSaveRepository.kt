@@ -19,12 +19,15 @@ import kotlinx.serialization.Serializable
  * @property profiles The account's alchemists, in creation order.
  * @property progress Trail progress keyed by alchemist ID.
  * @property version Save format version, for future changes to this structure.
+ * @property gameVersion Build of the game that made this save ([AppVersion.CODE]); 0 for saves made
+ * before builds were recorded. An older build never overwrites a save from a newer one.
  */
 @Serializable
 data class SaveGame(
     val profiles: List<AlchemistProfile> = emptyList(),
     val progress: Map<String, ProfileProgress> = emptyMap(),
     val version: Int = 1,
+    val gameVersion: Int = 0,
 )
 
 /** One row of the `player_saves` table. */
